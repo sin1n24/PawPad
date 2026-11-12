@@ -1,0 +1,15 @@
+{
+  "name": "PawPad",
+  "short_name": "PawPad",
+  "description": "ブラウザで動くUGOKU Pad互換のロボットコントローラー",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15171d",
+  "theme_color": "#15171d",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

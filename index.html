@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>PawPad — ブラウザで動くロボットコントローラー</title>
+  <meta name="description" content="アプリのインストール不要。URLを開くだけでESP32ロボットをBluetoothで操縦できる、UGOKU Pad互換のWebコントローラー。">
+  <meta name="theme-color" content="#15171d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <button id="btnMenu" class="brand" type="button" aria-haspopup="dialog">
+      <svg class="brand-paw" viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="50" cy="66" rx="24" ry="19"/>
+        <ellipse cx="21" cy="42" rx="9" ry="12" transform="rotate(-18 21 42)"/>
+        <ellipse cx="40" cy="26" rx="9.5" ry="13" transform="rotate(-6 40 26)"/>
+        <ellipse cx="60" cy="26" rx="9.5" ry="13" transform="rotate(6 60 26)"/>
+        <ellipse cx="79" cy="42" rx="9" ry="12" transform="rotate(18 79 42)"/>
+      </svg>
+      <span id="panelName" class="brand-name">PawPad</span>
+      <span class="brand-caret" aria-hidden="true">▾</span>
+    </button>
+    <span id="status" class="status" data-state="idle" role="status">未接続</span>
+    <button id="btnConnect" class="btn primary" type="button">接続</button>
+  </header>
+
+  <div id="notice" class="notice" hidden>
+    <p><strong>このブラウザはBluetooth接続に対応していません。</strong></p>
+    <p id="noticeBody"></p>
+    <div class="notice-actions">
+      <a id="noticeLink" class="btn primary" target="_blank" rel="noopener" hidden></a>
+      <button id="btnDemo" class="btn" type="button">接続せずに画面を試す</button>
+    </div>
+  </div>
+
+  <main id="panel" class="panel" aria-label="操作パネル"></main>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <!-- メニュー -->
+  <dialog id="dlgMenu" class="sheet">
+    <form method="dialog" class="sheet-head">
+      <h2>パネル</h2>
+      <button class="btn ghost" value="close" aria-label="閉じる">✕</button>
+    </form>
+    <ul id="panelList" class="panel-list"></ul>
+
+    <h3>接続する機体</h3>
+    <label class="field">
+      <span>名前の先頭（空なら絞り込まない）</span>
+      <input id="inPrefix" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="例: MiniKawa">
+    </label>
+    <label class="check">
+      <input id="inShowAll" type="checkbox">
+      <span>一覧に出ないとき：すべてのBluetooth機器を表示する</span>
+    </label>
+
+    <h3>このパネル</h3>
+    <div class="menu-actions">
+      <button id="btnShare" class="btn" type="button">QR・URLで配る</button>
+      <button id="btnEdit" class="btn" type="button">編集する</button>
+      <button id="btnFullscreen" class="btn" type="button">全画面にする</button>
+      <button id="btnLog" class="btn" type="button">通信ログ</button>
+    </div>
+
+    <p class="fineprint">
+      PawPad は <a href="https://ugoku-lab.github.io/ugokupad.html" target="_blank" rel="noopener">UGOKU Pad</a>
+      の通信方式と互換の非公式Webコントローラーです。UGOKU Pad 用に書いたESP32のプログラムがそのまま動きます。
+      iPhone・iPad では本家アプリをお使いください。
+      <a href="https://github.com/sin1n24/PawPad" target="_blank" rel="noopener">ソースと使い方</a>
+    </p>
+  </dialog>
+
+  <!-- 共有 -->
+  <dialog id="dlgShare" class="sheet">
+    <form method="dialog" class="sheet-head">
+      <h2>QR・URLで配る</h2>
+      <button class="btn ghost" value="close" aria-label="閉じる">✕</button>
+    </form>
+    <p class="lead">読み取った端末で、このパネルがそのまま開きます。</p>
+    <div id="qr" class="qr"></div>
+    <label class="field">
+      <span>機体名を指定する（任意・その名前で始まる機体だけ表示）</span>
+      <input id="inShareName" type="text" autocomplete="off" spellcheck="false" placeholder="例: MiniKawa1">
+    </label>
+    <label class="field">
+      <span>URL</span>
+      <input id="outShareUrl" type="text" readonly>
+    </label>
+    <div class="menu-actions">
+      <button id="btnCopyUrl" class="btn primary" type="button">URLをコピー</button>
+    </div>
+  </dialog>
+
+  <!-- 編集 -->
+  <dialog id="dlgEdit" class="sheet wide">
+    <form method="dialog" class="sheet-head">
+      <h2>パネルを編集</h2>
+      <button class="btn ghost" value="close" aria-label="閉じる">✕</button>
+    </form>
+    <p class="lead">
+      12列×6行のマス目に置きます。<code>x, y</code> が左上、<code>w, h</code> が大きさ。
+      種類は joystick / slider / button / toggle / adjuster / monitor / label。値は0〜254です。
+    </p>
+    <textarea id="inPanelJson" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <p id="editErrors" class="errors" hidden></p>
+    <div class="menu-actions">
+      <button id="btnApplyPanel" class="btn primary" type="button">反映する</button>
+      <button id="btnSavePanel" class="btn" type="button">この端末に保存</button>
+      <button id="btnDeletePanel" class="btn danger" type="button" hidden>保存分を消す</button>
+    </div>
+  </dialog>
+
+  <!-- 通信ログ -->
+  <dialog id="dlgLog" class="sheet wide">
+    <form method="dialog" class="sheet-head">
+      <h2>通信ログ</h2>
+      <button class="btn ghost" value="close" aria-label="閉じる">✕</button>
+    </form>
+    <p class="lead">19バイト = (ch, 値)×9組 + チェックサム。<code>ff</code> は未使用の枠です。</p>
+    <pre id="log" class="log" aria-live="off"></pre>
+  </dialog>
+
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
