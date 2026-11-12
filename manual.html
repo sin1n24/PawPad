@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PawPad 取扱説明書</title>
+  <meta name="description" content="ブラウザで動くロボットコントローラー PawPad の使い方。接続のしかた、QRコードでの配り方、パネルの自作、困ったときの対処。">
+  <meta name="theme-color" content="#fbf6f0">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #fbf6f0;
+      --paper: #ffffff;
+      --ink: #2b2623;
+      --muted: #766e68;
+      --line: #e6dcd2;
+      --accent: #e8705f;
+      --accent-soft: #fde6e1;
+      --ok: #2f8f5b;
+      --warn-bg: #fff4d6;
+      --warn-line: #e5b93c;
+      --code-bg: #f4ede6;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15171d;
+        --paper: #20242d;
+        --ink: #f3eee8;
+        --muted: #a39f9a;
+        --line: #3a4050;
+        --accent: #ff9a8b;
+        --accent-soft: #3b2a2b;
+        --ok: #7fd6a4;
+        --warn-bg: #2b2718;
+        --warn-line: #b8943a;
+        --code-bg: #15171d;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.85;
+      overflow-wrap: anywhere;
+    }
+    a { color: var(--accent); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 18px 64px; }
+
+    /* 表紙 */
+    .cover { padding: 44px 0 26px; }
+    .cover-mark { display: flex; align-items: center; gap: 12px; }
+    .cover-mark svg { width: 54px; height: 54px; fill: var(--accent); flex: none; }
+    .cover h1 { margin: 0; font-size: 34px; line-height: 1.2; letter-spacing: 0.02em; }
+    .cover h1 small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; font-weight: 600; letter-spacing: 0.12em; }
+    .cover p { margin: 18px 0 0; font-size: 17px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .btn {
+      display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px;
+      border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper);
+      color: var(--ink); font-weight: 700; text-decoration: none;
+    }
+    .btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    @media (prefers-color-scheme: dark) { .btn.primary { color: #3a1410; } }
+
+    /* 目次 */
+    .toc { margin: 8px 0 0; padding: 16px 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper); }
+    .toc h2 { margin: 0 0 6px; padding: 0; border: 0; font-size: 14px; color: var(--muted); }
+    .toc ol { margin: 0; padding-left: 1.4em; columns: 2; column-gap: 28px; }
+    .toc li { break-inside: avoid; }
+    .toc a { color: var(--ink); text-decoration: none; }
+    .toc a:hover { color: var(--accent); text-decoration: underline; }
+    @media (max-width: 520px) { .toc ol { columns: 1; } }
+
+    /* 本文 */
+    section { margin-top: 52px; }
+    h2 {
+      margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line);
+      font-size: 23px; line-height: 1.4;
+    }
+    h2 .num { display: inline-block; min-width: 1.7em; color: var(--accent); }
+    h3 { margin: 28px 0 8px; font-size: 18px; }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 12px; padding-left: 1.5em; }
+    li { margin-bottom: 4px; }
+    .who { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; vertical-align: middle; }
+
+    .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+    .steps > li {
+      position: relative; margin: 0 0 14px; padding: 14px 16px 14px 62px;
+      border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper);
+      counter-increment: step;
+    }
+    .steps > li::before {
+      content: counter(step); position: absolute; left: 14px; top: 14px;
+      width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff;
+      font-weight: 800; text-align: center; line-height: 34px;
+    }
+    .steps strong:first-child { display: block; font-size: 17px; }
+    .steps p:last-child { margin-bottom: 0; }
+
+    figure { margin: 16px 0 20px; }
+    figure img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1.5px solid var(--line); background: #15171d; }
+    figure.phone img { max-width: 300px; margin: 0 auto; }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; text-align: center; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } }
+
+    .note, .warn { margin: 14px 0; padding: 12px 16px; border-radius: 14px; }
+    .note { background: var(--accent-soft); }
+    .warn { background: var(--warn-bg); border: 1.5px solid var(--warn-line); }
+    .note p:last-child, .warn p:last-child, .note ul:last-child, .warn ul:last-child { margin-bottom: 0; }
+
+    .table-scroll { overflow-x: auto; margin: 12px 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { padding: 8px 10px; border-bottom: 1.5px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    td.yes { color: var(--ok); font-weight: 700; white-space: nowrap; }
+    td.no { color: var(--muted); font-weight: 700; white-space: nowrap; }
+
+    code, pre { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.88em; }
+    code { padding: 1px 6px; border-radius: 6px; background: var(--code-bg); }
+    pre { margin: 12px 0 16px; padding: 14px 16px; overflow-x: auto; border: 1.5px solid var(--line); border-radius: 14px; background: var(--code-bg); line-height: 1.6; }
+    pre code { padding: 0; background: none; }
+
+    dl.faq { margin: 0; }
+    dl.faq dt { margin-top: 18px; font-weight: 700; }
+    dl.faq dt::before { content: 'Q. '; color: var(--accent); }
+    dl.faq dd { margin: 4px 0 0; padding-left: 1.6em; }
+
+    footer { margin-top: 56px; padding-top: 16px; border-top: 2px solid var(--line); color: var(--muted); font-size: 13px; }
+
+    @media print {
+      :root { --bg: #fff; --paper: #fff; --ink: #000; --muted: #444; --line: #bbb; --accent: #c8503f; --accent-soft: #f6e4e0; --code-bg: #f3f3f3; }
+      body { font-size: 11pt; line-height: 1.6; }
+      .wrap { max-width: none; padding: 0; }
+      .cta, .toc { display: none; }
+      section { margin-top: 22pt; }
+      h2, h3 { break-after: avoid; }
+      figure, .steps > li, .note, .warn, tr, pre { break-inside: avoid; }
+      figure img { max-height: 70mm; width: auto; max-width: 100%; margin: 0 auto; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="cover">
+    <div class="cover-mark">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="50" cy="66" rx="24" ry="19"/>
+        <ellipse cx="21" cy="42" rx="9" ry="12" transform="rotate(-18 21 42)"/>
+        <ellipse cx="40" cy="26" rx="9.5" ry="13" transform="rotate(-6 40 26)"/>
+        <ellipse cx="60" cy="26" rx="9.5" ry="13" transform="rotate(6 60 26)"/>
+        <ellipse cx="79" cy="42" rx="9" ry="12" transform="rotate(18 79 42)"/>
+      </svg>
+      <h1>PawPad<small>取扱説明書</small></h1>
+    </div>
+    <p>
+      PawPad（ポウパッド）は、<strong>アプリを入れずにURLを開くだけ</strong>でロボットを操縦できるコントローラーです。
+      スマホやパソコンのブラウザから、Bluetoothでロボットにつながります。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./">PawPad を開く</a>
+      <a class="btn" href="#quick">すぐ使いたい人はここから</a>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <h2>もくじ</h2>
+    <ol>
+      <li><a href="#devices">使える端末</a></li>
+      <li><a href="#quick">3ステップで操縦する</a></li>
+      <li><a href="#screen">画面の見方</a></li>
+      <li><a href="#safety">安全に使うために</a></li>
+      <li><a href="#panels">パネルを切り替える</a></li>
+      <li><a href="#share">QRコードで配る</a></li>
+      <li><a href="#custom">パネルを自作する</a></li>
+      <li><a href="#offline">ホーム画面に置く・電波が悪い会場</a></li>
+      <li><a href="#firmware">ロボット側のプログラム</a></li>
+      <li><a href="#faq">困ったとき</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1 -->
+  <section id="devices">
+    <h2><span class="num">1</span>使える端末</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>端末</th><th>ブラウザ</th><th>接続</th><th>メモ</th></tr></thead>
+        <tbody>
+          <tr><td>Android スマホ・タブレット</td><td>Chrome、Edge</td><td class="yes">○ 使える</td><td>Bluetooth をオンにしておく</td></tr>
+          <tr><td>Windows・Mac・Chromebook</td><td>Chrome、Edge</td><td class="yes">○ 使える</td><td>Bluetooth つきのパソコン</td></tr>
+          <tr><td>iPhone・iPad</td><td>Safari、Chrome など全部</td><td class="no">× 使えない</td><td>下の「iPhone・iPad の人へ」を見てください</td></tr>
+          <tr><td>どの端末でも</td><td>Firefox</td><td class="no">× 使えない</td><td>Chrome か Edge で開いてください</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <p><strong>iPhone・iPad の人へ</strong></p>
+      <p>
+        iPhone・iPad のブラウザは、ページからBluetoothにつなぐ機能を持っていません。同じロボットを操縦できる本家アプリ
+        <a href="https://apps.apple.com/jp/app/ugoku-pad/id6739496098" target="_blank" rel="noopener">UGOKU Pad（App Store）</a>
+        を入れてください。PawPad は UGOKU Pad と同じ通信方式なので、どちらを使ってもロボットは同じように動きます。
+      </p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="quick">
+    <h2><span class="num">2</span>3ステップで操縦する</h2>
+    <ol class="steps">
+      <li>
+        <strong>ロボットの電源を入れる</strong>
+        <p>端末の Bluetooth もオンにします。端末の「設定」でロボットとペアリングする必要は<strong>ありません</strong>。</p>
+      </li>
+      <li>
+        <strong>PawPad を開く</strong>
+        <p>配られたQRコードを読むか、<a href="./">https://sin1.studio/PawPad/</a> を Chrome で開きます。</p>
+      </li>
+      <li>
+        <strong>右上の「接続」を押して、自分のロボットを選ぶ</strong>
+        <p>
+          近くにあるロボットの一覧が出ます。自分のロボットの名前（例：<code>MiniKawa3</code>）を選んで「ペア設定」を押します。
+          右上に名前と緑の丸が出たら、つながっています。
+        </p>
+      </li>
+    </ol>
+    <div class="pair">
+      <figure>
+        <img src="manual/01-open.png" alt="開いた直後の画面。右上に「未接続」と「接続」ボタンがある" width="1440" height="680" loading="lazy">
+        <figcaption>開いた直後。右上の「接続」を押す</figcaption>
+      </figure>
+      <figure>
+        <img src="manual/02-driving.png" alt="接続後の画面。右上にロボットの名前と緑の丸が出ている" width="1440" height="680" loading="lazy">
+        <figcaption>つながると、ロボットの名前と緑の丸が出る</figcaption>
+      </figure>
+    </div>
+    <div class="note">
+      <p>
+        はじめて使うときは、Chrome が「付近のデバイス」や「位置情報」の許可を求めることがあります。Bluetooth でロボットを探すために必要なので、<strong>許可</strong>してください。
+      </p>
+    </div>
+    <p>やめるときは右上の「切断」を押します。ロボットを止めてから切断されます。</p>
+  </section>
+
+  <!-- 3 -->
+  <section id="screen">
+    <h2><span class="num">3</span>画面の見方</h2>
+    <p>スマホは<strong>横向き</strong>にすると操作しやすくなります。メニューの「全画面にする」で、ブラウザの枠を消して広く使えます。</p>
+
+    <h3>上のバー</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><th>左：🐾 と パネル名</th><td>押すとメニューが開きます（パネルの切り替え、QR、編集など）</td></tr>
+          <tr><th>まんなか：丸と文字</th><td>つながり具合です。灰色＝未接続、黄色の点滅＝接続中・再接続中、緑＝つながっている（ロボットの名前を表示）</td></tr>
+          <tr><th>右：接続／切断</th><td>ロボットにつなぐ、切る</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>操作する部品</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>部品</th><th>使い方</th></tr></thead>
+        <tbody>
+          <tr><td><strong>スティック</strong></td><td>枠の中の<strong>どこを触ってもよく</strong>、触った場所からの動かした量で操縦します。指を離すとまんなかに戻り、ロボットは止まります。</td></tr>
+          <tr><td><strong>スライダー</strong></td><td>つまみを上下（または左右）に動かします。離すと戻る種類と、その場に残る種類があります。</td></tr>
+          <tr><td><strong>ボタン</strong></td><td>押している間だけオンになります。</td></tr>
+          <tr><td><strong>スイッチ</strong></td><td>押すたびにオンとオフが切り替わります。</td></tr>
+          <tr><td><strong>＋／− の調整</strong></td><td>押すたびに数字が少しずつ変わります。サーボの位置の微調整などに使います。</td></tr>
+          <tr><td><strong>モニター</strong></td><td>ロボットから届いた数字と、その変化のグラフを表示します。操作はできません。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>部品の右上の小さな数字は、いまロボットに送っている値です。2本の指で、スティックとスライダーを同時に動かせます。</p>
+    <figure>
+      <img src="manual/05-sample.png" alt="スイッチ、モニター、スライダー2本が並んだパネル" width="1440" height="680" loading="lazy">
+      <figcaption>スイッチ、モニター、スライダーを並べたパネルの例</figcaption>
+    </figure>
+  </section>
+
+  <!-- 4 -->
+  <section id="safety">
+    <h2><span class="num">4</span>安全に使うために</h2>
+    <div class="warn">
+      <p><strong>ロボットが止まらないときは、まずロボットの電源を切ってください。</strong></p>
+      <p>無線は届かないことがあります。手や顔を近づけるのは、ロボットが止まっているのを確かめてからにしましょう。</p>
+    </div>
+    <p>PawPad は、止め忘れを減らすために次のように動きます。</p>
+    <ul>
+      <li>スティックから指を離すと、「止まれ」を続けて3回送ります（1回だけだと届かないことがあるため）。</li>
+      <li>別のアプリに切り替えたとき、画面を消したとき、ページを閉じたときは、スティックやボタンを自動で元に戻して「止まれ」を送ります。</li>
+      <li>つながっている間は、画面が勝手に消えないようにします。</li>
+      <li>通信が切れたら、数秒のあいだ自動でつなぎ直します。</li>
+    </ul>
+    <p>
+      ただし、<strong>電波が急に届かなくなった場合は「止まれ」も届きません</strong>。そのときロボットがどう動くかは、ロボット側のプログラムしだいです
+      （<a href="#firmware">9. ロボット側のプログラム</a>）。
+    </p>
+  </section>
+
+  <!-- 5 -->
+  <section id="panels">
+    <h2><span class="num">5</span>パネルを切り替える</h2>
+    <p>ボタンやスティックの並びを「パネル」と呼びます。左上のパネル名を押すとメニューが開き、一覧から選べます。</p>
+    <figure class="phone">
+      <img src="manual/03-menu.png" alt="メニュー。パネルの一覧、接続する機体の名前、QR・編集・全画面・通信ログのボタンがある" width="760" height="1400" loading="lazy">
+      <figcaption>左上のパネル名を押すと出るメニュー</figcaption>
+    </figure>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>はじめから入っているパネル</th><th>中身</th></tr></thead>
+        <tbody>
+          <tr><td><strong>ミニかわロボ</strong></td><td>スティック1本で走行（左右＝ch1、前後＝ch2）、スライダーでアーム（ch3）</td></tr>
+          <tr><td><strong>左右2本スティック</strong></td><td>左のスティック（ch1）と右のスティック（ch2）で左右のタイヤを別々に動かす。まんなかがアーム（ch3）</td></tr>
+          <tr><td><strong>ESP32 Arduino サンプル</strong></td><td>UGOKU Pad 公式のサンプルプログラム用。スイッチ（ch1）、サーボ2つ（ch2・ch3）、モニター（ch5）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>接続する機体をしぼる</h3>
+    <p>
+      メニューの「名前の先頭」に <code>MiniKawa</code> と入っていると、接続の一覧にはその名前で始まるロボットだけが出ます。
+      <code>MiniKawa3</code> まで入れれば、自分のロボットだけになります。空にすると、対応しているロボットが全部出ます。
+    </p>
+  </section>
+
+  <!-- 6 -->
+  <section id="share">
+    <h2><span class="num">6</span>QRコードで配る<span class="who">主催者・先生向け</span></h2>
+    <p>
+      参加者に同じパネルを使ってもらうときは、QRコードで配れます。読み取るだけで、そのパネルが開きます。
+      参加者の端末での設定は<strong>いりません</strong>。
+    </p>
+    <ol>
+      <li>配りたいパネルを開く</li>
+      <li>左上のパネル名 →「QR・URLで配る」</li>
+      <li>必要なら「機体名を指定する」にロボットの名前を入れる</li>
+      <li>出てきたQRコードを映す・印刷する。または「URLをコピー」して送る</li>
+    </ol>
+    <figure class="phone">
+      <img src="manual/04-share.png" alt="QR・URLで配る画面。QRコード、機体名の入力欄、URL、コピーのボタンがある" width="760" height="1400" loading="lazy">
+      <figcaption>機体名を入れると、QRコードもその場で変わる</figcaption>
+    </figure>
+
+    <h3>おすすめの配り方</h3>
+    <ul>
+      <li><strong>全員が同じ種類のロボット</strong>：機体名を空にしたQRを1枚、スクリーンに映す。</li>
+      <li><strong>ロボットがたくさん並ぶ会場</strong>：ロボットごとに名前を変え（<code>MiniKawa1</code>、<code>MiniKawa2</code>…）、その名前を入れたQRをロボットに貼る。読んだ人の一覧には、そのロボットだけが出ます。</li>
+    </ul>
+    <div class="warn">
+      <p>同じ名前のロボットが2台以上あると、一覧で見分けられません。イベントでは<strong>1台ずつ違う名前</strong>にしておくのがおすすめです。</p>
+    </div>
+
+    <h3>URLのしくみ</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+        <tbody>
+          <tr><td><code>#preset=minikawa</code></td><td>はじめから入っているパネルを開く（<code>minikawa</code>、<code>tank</code>、<code>sample</code>）</td></tr>
+          <tr><td><code>#p=…</code></td><td>自作のパネルをまるごと埋め込む（共有画面が自動で作ります）</td></tr>
+          <tr><td><code>&amp;n=MiniKawa3</code></td><td>接続の一覧を、この名前で始まるロボットだけにする</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <pre><code>https://sin1.studio/PawPad/#preset=minikawa&amp;n=MiniKawa3</code></pre>
+  </section>
+
+  <!-- 7 -->
+  <section id="custom">
+    <h2><span class="num">7</span>パネルを自作する<span class="who">作る人向け</span></h2>
+    <p>
+      左上のパネル名 →「編集する」で、パネルの中身を書き換えられます。パネルは<strong>横12マス × 縦6マス</strong>の方眼になっていて、
+      部品ごとに「左上の位置（<code>x</code>、<code>y</code>）」と「大きさ（<code>w</code>、<code>h</code>）」を決めます。左上のマスが <code>x:0, y:0</code> です。
+    </p>
+    <pre><code>{
+  "name": "じぶんのロボ",
+  "prefix": "MyRobo",
+  "widgets": [
+    { "type": "joystick", "label": "走行",  "x": 0, "y": 0, "w": 5, "h": 6, "chX": 1, "chY": 2, "min": 2, "max": 254 },
+    { "type": "button",   "label": "発射",  "x": 5, "y": 0, "w": 3, "h": 3, "ch": 4 },
+    { "type": "adjuster", "label": "トリム", "x": 5, "y": 3, "w": 3, "h": 3, "ch": 6, "min": 0, "max": 20, "init": 10 },
+    { "type": "toggle",   "label": "ライト", "x": 8, "y": 0, "w": 4, "h": 2, "ch": 5 },
+    { "type": "monitor",  "label": "電池",  "x": 8, "y": 2, "w": 4, "h": 4, "ch": 10, "unit": "%" }
+  ]
+}</code></pre>
+    <figure>
+      <img src="manual/06-custom.png" alt="上の設定で作ったパネル。スティック、発射ボタン、トリム調整、ライトのスイッチ、電池のモニターが並ぶ" width="1440" height="680" loading="lazy">
+      <figcaption>上の設定で、このパネルになる</figcaption>
+    </figure>
+
+    <h3>部品の種類と設定</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>type</th><th>部品</th><th>設定できること</th></tr></thead>
+        <tbody>
+          <tr><td><code>joystick</code></td><td>スティック</td><td><code>chX</code>（左右）<code>chY</code>（前後）。片方だけなら1方向のスティック。<code>min</code> <code>max</code>、<code>"spring": false</code> で離しても戻らない、<code>invertX</code> <code>invertY</code> で向きを逆に</td></tr>
+          <tr><td><code>slider</code></td><td>スライダー</td><td><code>ch</code> <code>min</code> <code>max</code> <code>init</code>（はじめの値）。<code>"spring": true</code> で離すと <code>init</code> に戻る。<code>"dir": "h"</code> で横向き、<code>invert</code> で逆向き</td></tr>
+          <tr><td><code>button</code></td><td>ボタン</td><td><code>ch</code>、押したときの値 <code>on</code>（ふつうは1）、離したときの値 <code>off</code>（ふつうは0）</td></tr>
+          <tr><td><code>toggle</code></td><td>スイッチ</td><td><code>ch</code> <code>on</code> <code>off</code>。<code>"init": true</code> ではじめからオン</td></tr>
+          <tr><td><code>adjuster</code></td><td>＋／− の調整</td><td><code>ch</code> <code>min</code> <code>max</code> <code>init</code>、1回で変わる量 <code>step</code></td></tr>
+          <tr><td><code>monitor</code></td><td>モニター</td><td><code>ch</code>、単位 <code>unit</code>、グラフの下と上 <code>min</code> <code>max</code></td></tr>
+          <tr><td><code>label</code></td><td>説明の文字</td><td><code>text</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>どの部品にも、見出しの <code>label</code> と、色の <code>color</code>（例：<code>"#7fd6a4"</code>）を付けられます。</p>
+
+    <h3>きまり</h3>
+    <ul>
+      <li><strong>値は 0〜254</strong>。255 は「まだ届いていない」という意味で使われているので、送れません。</li>
+      <li><strong>チャンネル（ch）は 0〜254</strong>。操作する部品どうしで同じチャンネルは使えません。</li>
+      <li>スティックとスライダーは、<strong>上と右が大きい値</strong>です。まんなかは <code>min</code> と <code>max</code> のちょうど中間になります（2〜254 なら 128）。</li>
+      <li>まちがいがあると、「反映する」を押したときに理由が赤い文字で出ます。</li>
+    </ul>
+
+    <h3>反映・保存・配る</h3>
+    <ul>
+      <li><strong>反映する</strong>：いまの画面にだけ反映します。</li>
+      <li><strong>この端末に保存</strong>：メニューの一覧に追加されます。保存先はこのブラウザの中だけなので、ほかの端末には出ません。</li>
+      <li><strong>ほかの人に渡す</strong>：「QR・URLで配る」を使います。パネルの中身がURLに入るので、受け取った人はそのまま使えます。</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section id="offline">
+    <h2><span class="num">8</span>ホーム画面に置く・電波が悪い会場</h2>
+    <p>
+      Chrome のメニュー（︙）から「ホーム画面に追加」または「アプリをインストール」を選ぶと、アプリのようにアイコンから開けます。
+    </p>
+    <p>
+      PawPad は一度開くと端末の中に保存されるので、次からはインターネットにつながっていなくても開けます。
+      <strong>会場の電波が心配なときは、家や控室で一度開いておいてください。</strong>
+      ロボットとの通信は Bluetooth なので、操縦にインターネットは使いません。
+    </p>
+  </section>
+
+  <!-- 9 -->
+  <section id="firmware">
+    <h2><span class="num">9</span>ロボット側のプログラム<span class="who">作る人向け</span></h2>
+    <p>
+      UGOKU Pad 用のプログラムがそのまま使えます。新しく作るときは、Arduino IDE のライブラリマネージャーで
+      <a href="https://github.com/UGOKU-Lab/UGOKU-Pad_Arduino" target="_blank" rel="noopener">UGOKU-Pad</a> を入れます（BLE対応のESP32用）。
+    </p>
+    <pre><code>#include &lt;UGOKU-Pad_Controller.h&gt;
+
+UGOKUPadController UGOKUPad;
+bool isConnected = false;
+
+void onConnect()    { isConnected = true; }
+void onDisconnect() { isConnected = false; /* ここでモーターを止める */ }
+
+void setup() {
+  UGOKUPad.begin("MyRobo1");              // 一覧に出る名前。1台ずつ変える
+  UGOKUPad.setConnectionHandlers(onConnect, onDisconnect);
+}
+
+void loop() {
+  if (!isConnected) return;
+  if (!UGOKUPad.update()) return;         // 新しい値を読み込む
+
+  uint8_t x = UGOKUPad.read(1, 128);      // ch1（届く前は128＝まんなか）
+  uint8_t y = UGOKUPad.read(2, 128);      // ch2
+  // … x, y でモーターを動かす …
+
+  UGOKUPad.write(10, 87);                 // ch10 に値を送る → モニターに出る
+  delay(50);
+}</code></pre>
+    <div class="note">
+      <ul>
+        <li><strong>名前は1台ずつ変える</strong>と、イベントで選びやすくなります。</li>
+        <li><strong>切断されたらモーターを止める</strong>処理を <code>onDisconnect</code> に書いておくと安全です。</li>
+        <li><code>write</code> で送る値も 0〜254 にします。</li>
+      </ul>
+    </div>
+    <h3>通信のきまり（UGOKU Pad 互換）</h3>
+    <ul>
+      <li>1回に送るのは19バイト：（チャンネル、値）が9組と、まちがい検出の1バイト</li>
+      <li>値が変わったチャンネルだけを、0.05秒ごとにまとめて送る</li>
+      <li>メニューの「通信ログ」で、実際に送っているデータを見られます</li>
+    </ul>
+  </section>
+
+  <!-- 10 -->
+  <section id="faq">
+    <h2><span class="num">10</span>困ったとき</h2>
+    <dl class="faq">
+      <dt>「このブラウザはBluetooth接続に対応していません」と出る</dt>
+      <dd>
+        iPhone・iPad では使えません（<a href="#devices">1. 使える端末</a>）。Android やパソコンでは、Chrome か Edge で開いてください。
+        LINE などのアプリの中で開いた場合は、そのアプリのメニューから「ブラウザで開く」を選び、Chrome で開き直します。
+      </dd>
+
+      <dt>接続の一覧に自分のロボットが出ない</dt>
+      <dd>
+        <ul>
+          <li>ロボットの電源が入っているか、端末の Bluetooth がオンかを確かめる</li>
+          <li><strong>ほかのスマホやアプリがそのロボットにつながっていないか</strong>確かめる（つながっている間は一覧に出ません）</li>
+          <li>メニューの「名前の先頭」が、ロボットの名前と合っているか見る。空にして試す</li>
+          <li>Android で Chrome に「付近のデバイス」（古い機種では「位置情報」）を許可しているか見る</li>
+          <li>それでも出ないときは、メニューの「すべてのBluetooth機器を表示する」にチェックを入れて探す</li>
+        </ul>
+      </dd>
+
+      <dt>選んだのに「UGOKU Pad互換の機体ではないようです」と出る</dt>
+      <dd>選んだ機器が、この通信方式に対応していません。別の機器を選んでいないか確かめてください。</dd>
+
+      <dt>動きが逆（前に倒すと後ろに進む、など）</dt>
+      <dd>「編集する」で、その部品に <code>"invertY": true</code>（左右なら <code>"invertX": true</code>、スライダーなら <code>"invert": true</code>）を足します。</dd>
+
+      <dt>指を離しても少し動く</dt>
+      <dd>
+        まんなかの値がロボット側の想定と合っていないかもしれません。<code>min</code> と <code>max</code> の中間が、ロボット側の「止まる値」になるようにします
+        （128で止まるロボットなら <code>"min": 2, "max": 254</code>）。
+      </dd>
+
+      <dt>ときどき切れる・反応がにぶい</dt>
+      <dd>ロボットに近づいてください。まわりにロボットやスマホが多い会場では、電波が混み合って届きにくくなります。切れたときは数秒で自動的につなぎ直します。戻らないときは「接続」を押し直します。</dd>
+
+      <dt>自作のパネルが消えた</dt>
+      <dd>保存したパネルは、そのブラウザの中にだけあります。閲覧データを消したり、別の端末・別のブラウザで開いたりすると出てきません。大事なパネルは「QR・URLで配る」のURLを控えておいてください。</dd>
+
+      <dt>直したはずなのに古い画面のまま</dt>
+      <dd>インターネットにつながった状態で、ページを読み込み直してください。</dd>
+    </dl>
+  </section>
+
+  <footer>
+    <p>
+      PawPad は <a href="https://ugoku-lab.github.io/ugokupad.html" target="_blank" rel="noopener">UGOKU Pad</a>（UGOKU Lab）の通信方式と互換の、非公式のWebコントローラーです。UGOKU Lab の製品ではありません。
+    </p>
+    <p><a href="./">PawPad を開く</a> ・ <a href="https://github.com/sin1n24/PawPad" target="_blank" rel="noopener">ソースコード</a></p>
+  </footer>
+
+</div>
+</body>
+</html>
