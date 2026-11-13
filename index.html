@@ -10,6 +10,13 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="rich.css">
+  <script>
+    // 見た目の設定は描画前に反映する（切り替わる瞬間が見えないように）
+    try {
+      if (localStorage.getItem('pawpad.skin') === 'rich') document.documentElement.dataset.skin = 'rich';
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <header class="bar">
@@ -95,6 +102,12 @@
       <button id="btnTilt" class="btn" type="button" aria-pressed="false">傾きで操縦</button>
     </div>
     <p class="fineprint tight">キーボードやゲームパッドは、つなぐだけでそのまま使えます。</p>
+
+    <h3>見た目</h3>
+    <div class="menu-actions" role="group" aria-label="見た目">
+      <button id="btnSkinSimple" class="btn" type="button" aria-pressed="true">シンプル</button>
+      <button id="btnSkinRich" class="btn" type="button" aria-pressed="false">リッチ</button>
+    </div>
 
     <h3>そのほか</h3>
     <div class="menu-actions">

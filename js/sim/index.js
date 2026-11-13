@@ -151,6 +151,7 @@ export class Simulator {
   restart() {
     this.world = new World(this.mode, { level: this.level, seed: (Date.now() & 0xffff) | 1 });
     this.renderer.particles = [];
+    this.renderer.confetti = [];
     this.buildDriveHud();
   }
 
@@ -206,7 +207,10 @@ export class Simulator {
         buzz(25);
       } else if (e.type === 'gate') {
         buzz(10);
+      } else if (e.type === 'result' && w.mode === 'battle') {
+        if (e.result.winner === 'player') this.renderer.celebrate(e.result.final ? 140 : 50);
       } else if (e.type === 'result' && w.mode === 'slalom') {
+        this.renderer.celebrate(e.result.time < (this.best ?? Infinity) ? 140 : 60);
         if (!this.best || e.result.time < this.best) {
           this.best = e.result.time;
           save(BEST_KEY, this.best);
@@ -224,6 +228,7 @@ export class Simulator {
     } else this.showBanner(null);
 
     this.paintInfo();
+    this.renderer.rich = document.documentElement.dataset.skin === 'rich';
     this.renderer.draw(w, dt);
   }
 

@@ -28,6 +28,23 @@ const COLORS = {
   gateIdle: '#59627d',
 };
 
+// リッチモード: 木の土俵と、暖かい色の床
+const RICH_COLORS = {
+  ...COLORS,
+  ringTop: '#cfa673',
+  ringSide: '#6e4a2c',
+  ringLine: '#fbf1e2',
+  floor: '#3f2835',
+  floorLine: '#5a3b4c',
+  wall: '#8a6274',
+  wallSide: '#4b303e',
+  box: '#f0c466',
+  boxSide: '#b0832f',
+  shadow: 'rgba(24, 8, 14, 0.5)',
+  gateIdle: '#b89aa3',
+};
+const CONFETTI = ['#ff9aa8', '#ffd58f', '#8fe0d6', '#fbf1e2', '#c9a0ff'];
+
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16);
   const f = (c) => Math.max(0, Math.min(255, Math.round(c * k)));
@@ -39,6 +56,10 @@ export class Renderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.particles = [];
+    this.confetti = [];
+    this.trails = new WeakMap(); // ロボットごとのタイヤ跡
+    this.rich = false;
+    this.c = COLORS;
     this.shake = 0;
     this.w = 0;
     this.h = 0;
@@ -103,17 +124,84 @@ export class Renderer {
       const light = 0.78 + 0.22 * (nx / len);
       this.poly([this.p(ax, ay, z0), this.p(bx, by, z0), this.p(bx, by, z1), this.p(ax, ay, z1)], shade(side, light));
     }
-    this.poly(
-      verts.map(([x, y]) => this.p(x, y, z1)),
-      top,
-    );
+    const pts = verts.map(([x, y]) => this.p(x, y, z1));
+    if (!this.rich) {
+      this.poly(pts, top);
+      return;
+    }
+    // 左上から光が当たっているように、天面に明暗をつけて縁を光らせる
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [x, y] of pts) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+    const grad = this.ctx.createLinearGradient(x0, y0, x1, y1);
+    grad.addColorStop(0, shade(top, 1.14));
+    grad.addColorStop(1, shade(top, 0.84));
+    this.ctx.lineWidth = 1;
+    this.poly(pts, grad, 'rgba(255, 255, 255, 0.3)');
   }
 
   shadow(verts) {
+    const { ctx } = this;
+    if (this.rich) ctx.filter = `blur(${Math.max(1, this.scale * 0.008)}px)`;
     this.poly(
       verts.map(([x, y]) => this.p(x + 0.012, y + 0.016, 0)),
-      COLORS.shadow,
+      this.c.shadow,
     );
+    if (this.rich) ctx.filter = 'none';
+  }
+
+  /** 勝ったときの紙吹雪（リッチモードのみ表示） */
+  celebrate(count = 80) {
+    if (!this.rich || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < count; i++) {
+      this.confetti.push({
+        x: this.w * (0.15 + Math.random() * 0.7),
+        y: -10 - Math.random() * this.h * 0.3,
+        vx: (Math.random() - 0.5) * 120,
+        vy: 90 + Math.random() * 160,
+        spin: Math.random() * 6,
+        w: 5 + Math.random() * 6,
+        color: CONFETTI[i % CONFETTI.length],
+        age: 0,
+      });
+    }
+  }
+
+  /** タイヤ跡を残して描く */
+  drawTrails(world) {
+    const { ctx } = this;
+    ctx.lineCap = 'round';
+    for (const b of world.bodies) {
+      if (b.kind !== 'robot') continue;
+      let trail = this.trails.get(b);
+      if (!trail) this.trails.set(b, (trail = [[], []]));
+      [-1, 1].forEach((side, i) => {
+        const pts = trail[i];
+        const [wx, wy] = localToWorld(b, 0, side * b.spec.track);
+        const last = pts[pts.length - 1];
+        if (!b.falling && world.onGround(wx, wy) && (!last || Math.hypot(wx - last[0], wy - last[1]) > 0.012)) {
+          pts.push([wx, wy]);
+          if (pts.length > 70) pts.shift();
+        }
+        for (let k = 1; k < pts.length; k++) {
+          // つながっていない区間（落ちて戻ったあとなど）は結ばない
+          if (Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) > 0.05) continue;
+          ctx.strokeStyle = `rgba(40, 18, 24, ${0.22 * (k / pts.length)})`;
+          ctx.lineWidth = Math.max(1.5, this.scale * 0.018);
+          ctx.beginPath();
+          ctx.moveTo(...this.p(pts[k - 1][0], pts[k - 1][1]));
+          ctx.lineTo(...this.p(pts[k][0], pts[k][1]));
+          ctx.stroke();
+        }
+      });
+    }
   }
 
   drawRing() {
@@ -130,7 +218,18 @@ export class Renderer {
       sq.map(([x, y]) => this.p(x * 1.02, y * 1.02 + 0.04, -RING_HEIGHT)),
       'rgba(0, 0, 0, 0.35)',
     );
-    this.prism(sq, -RING_HEIGHT, 0, COLORS.ringTop, COLORS.ringSide);
+    this.prism(sq, -RING_HEIGHT, 0, this.c.ringTop, this.c.ringSide);
+    if (this.rich) {
+      // 板の継ぎ目
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(80, 48, 20, 0.22)';
+      for (let x = -R + 0.1; x < R - 0.01; x += 0.1) {
+        ctx.beginPath();
+        ctx.moveTo(...this.p(x, -R));
+        ctx.lineTo(...this.p(x, R));
+        ctx.stroke();
+      }
+    }
     // 白線
     ctx.lineWidth = Math.max(1.5, this.scale * 0.008);
     const inset = R - 0.05;
@@ -142,9 +241,11 @@ export class Renderer {
         [-inset, inset],
       ].map(([x, y]) => this.p(x, y)),
       null,
-      COLORS.ringLine,
+      this.c.ringLine,
     );
     for (const y of [-0.11, 0.11]) {
+      // 仕切り線: リッチでは自分側をピンク、相手側を水色に
+      if (this.rich) ctx.strokeStyle = y > 0 ? '#e0607a' : '#2f9c95';
       ctx.beginPath();
       ctx.moveTo(...this.p(-0.1, y));
       ctx.lineTo(...this.p(0.1, y));
@@ -161,11 +262,11 @@ export class Renderer {
         [x1, y1],
         [x0, y1],
       ].map(([x, y]) => this.p(x, y)),
-      COLORS.floor,
+      this.c.floor,
     );
     const { ctx } = this;
     ctx.lineWidth = 1;
-    ctx.strokeStyle = COLORS.floorLine;
+    ctx.strokeStyle = this.c.floorLine;
     for (let x = Math.ceil(x0 * 5) / 5; x < x1; x += 0.2) {
       ctx.beginPath();
       ctx.moveTo(...this.p(x, y0));
@@ -181,7 +282,7 @@ export class Renderer {
     // ゲート
     world.gates.forEach((g, i) => {
       const next = i === world.gateIndex;
-      const color = g.passed ? COLORS.gateDone : next ? COLORS.gateNext : COLORS.gateIdle;
+      const color = g.passed ? this.c.gateDone : next ? this.c.gateNext : this.c.gateIdle;
       ctx.strokeStyle = color;
       ctx.lineWidth = next ? Math.max(3, this.scale * 0.016) : Math.max(1.5, this.scale * 0.008);
       ctx.setLineDash(g.finish ? [this.scale * 0.03, this.scale * 0.03] : []);
@@ -218,9 +319,9 @@ export class Renderer {
         return { verts, y: localToWorld(b, 0, cyl)[1] };
       })
       .sort((p, q) => p.y - q.y);
-    this.prism(wheels[0].verts, z, z + 0.05, '#2a2e3a', COLORS.wheel);
+    this.prism(wheels[0].verts, z, z + 0.05, '#2a2e3a', this.c.wheel);
     this.prism(worldVerts(b), z + 0.012, z + b.height, team.top, team.side);
-    this.prism(wheels[1].verts, z, z + 0.05, '#2a2e3a', COLORS.wheel);
+    this.prism(wheels[1].verts, z, z + 0.05, '#2a2e3a', this.c.wheel);
 
     // 天面の肉球マーク（機体と一緒に回る）
     const [ox, oy] = this.p(b.x, b.y, z + b.height);
@@ -262,7 +363,7 @@ export class Renderer {
     const verts = worldVerts(b);
     const z = b.z + b.lift * 0.02;
     const base = verts.map(([x, y]) => this.p(x, y, z));
-    this.poly(base, COLORS.coneDark);
+    this.poly(base, this.c.coneDark);
     let left = base[0];
     let right = base[0];
     for (const pt of base) {
@@ -270,7 +371,7 @@ export class Renderer {
       if (pt[0] > right[0]) right = pt;
     }
     const apex = this.p(b.x, b.y, z + b.height);
-    this.poly([left, right, apex], COLORS.cone);
+    this.poly([left, right, apex], this.c.cone);
     const mid = (a, t) => [a[0] + (apex[0] - a[0]) * t, a[1] + (apex[1] - a[1]) * t];
     this.poly([mid(left, 0.4), mid(right, 0.4), mid(right, 0.62), mid(left, 0.62)], '#fff3e6');
   }
@@ -279,8 +380,8 @@ export class Renderer {
     if (b.fallen) return;
     if (b.kind === 'robot') this.drawRobot(b);
     else if (b.kind === 'cone') this.drawCone(b);
-    else if (b.kind === 'wall') this.prism(worldVerts(b), 0, b.height, COLORS.wall, COLORS.wallSide);
-    else this.prism(worldVerts(b), b.z + b.lift * 0.02, b.z + b.lift * 0.02 + b.height, COLORS.box, COLORS.boxSide);
+    else if (b.kind === 'wall') this.prism(worldVerts(b), 0, b.height, this.c.wall, this.c.wallSide);
+    else this.prism(worldVerts(b), b.z + b.lift * 0.02, b.z + b.lift * 0.02 + b.height, this.c.box, this.c.boxSide);
   }
 
   addDust(x, y, power) {
@@ -297,6 +398,7 @@ export class Renderer {
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
+    this.c = this.rich ? RICH_COLORS : COLORS;
 
     const view = world.view;
     const pad = 10;
@@ -309,6 +411,15 @@ export class Renderer {
     this.cx = this.w / 2 + (Math.random() - 0.5) * jitter;
     this.cy = baseY + (Math.random() - 0.5) * jitter;
     ctx.lineJoin = 'round';
+    if (this.rich) {
+      // 会場の照明: 土俵のまわりだけ明るい
+      const r = this.scale * (view.halfW + 0.35);
+      const light = ctx.createRadialGradient(this.cx, this.cy, r * 0.15, this.cx, this.cy, r);
+      light.addColorStop(0, 'rgba(255, 222, 190, 0.2)');
+      light.addColorStop(1, 'rgba(255, 222, 190, 0)');
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
 
     const ring = world.ringHalf !== null;
     const order = [...world.bodies].sort((a, b) => a.y - b.y);
@@ -319,6 +430,7 @@ export class Renderer {
     } else {
       this.drawFloor(world);
     }
+    if (this.rich) this.drawTrails(world);
     for (const b of order) if (!b.falling && !b.fallen && b.kind !== 'wall') this.shadow(worldVerts(b));
     for (const b of order) {
       if (ring && b.falling && b.y <= world.ringHalf) continue;
@@ -336,6 +448,19 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(px, py, this.scale * (0.008 + 0.018 * k), 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 紙吹雪（画面の座標で降る）
+    this.confetti = this.confetti.filter((q) => q.y < this.h + 20 && (q.age += dt) < 6);
+    for (const q of this.confetti) {
+      q.x += (q.vx + Math.sin(q.age * 5 + q.spin) * 30) * dt;
+      q.y += q.vy * dt;
+      ctx.save();
+      ctx.translate(q.x, q.y);
+      ctx.rotate(q.spin + q.age * 6);
+      ctx.fillStyle = q.color;
+      ctx.fillRect(-q.w / 2, -q.w / 4, q.w, q.w / 2);
+      ctx.restore();
     }
   }
 }

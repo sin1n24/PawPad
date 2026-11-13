@@ -1,0 +1,534 @@
+/*
+ * リッチモード: 本物のプロポ（送信機）を触っているような見た目。
+ * 小豆色の筐体、ぷにっとした肉球スティック、溝のあるフェーダー、押しボタン、液晶モニター。
+ * <html data-skin="rich"> のときだけ効く。動きや配置は標準と同じ。
+ */
+:root[data-skin='rich'] {
+  --bg: #24151d;
+  --surface: #3b2531;
+  --surface-2: #4b303e;
+  --line: #6d4b5b;
+  --text: #f6e9da; /* 筐体の印字（クリーム） */
+  --muted: #cdaeac;
+  --accent: #ff9aa8; /* 肉球 */
+  --accent-ink: #4a1422;
+  --well: #170c12; /* くぼみの底 */
+  --cap: #f1e2cf; /* つまみの樹脂 */
+  --cap-shade: #cdb69f;
+  --lcd: #c4e8d2;
+  --lcd-ink: #17352a;
+  --led: #ffb84d;
+}
+
+[data-skin='rich'] body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 80% at 50% -10%, #553343 0, #2c1a24 55%, #1a0f15 100%);
+}
+
+/* ───────── 上部の銘板 ───────── */
+[data-skin='rich'] .brand-paw {
+  filter: drop-shadow(0 2px 0 #7a2c3f) drop-shadow(0 3px 4px rgb(0 0 0 / 0.5));
+}
+
+[data-skin='rich'] .brand-name {
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
+}
+
+[data-skin='rich'] .status {
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.7),
+    0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+[data-skin='rich'] .status::before {
+  background: #5a4048;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+[data-skin='rich'] .status[data-state='connected']::before {
+  background: #8dffb0;
+  box-shadow:
+    0 0 8px #5dff9a,
+    0 0 2px #fff;
+}
+
+[data-skin='rich'] .status[data-state='connecting']::before,
+[data-skin='rich'] .status[data-state='reconnecting']::before,
+[data-skin='rich'] .status[data-state='sim']::before {
+  background: var(--led);
+  box-shadow: 0 0 8px var(--led);
+}
+
+[data-skin='rich'] .btn {
+  border-color: #2a1820;
+  background: linear-gradient(180deg, #55374a, #3d2733);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 2px 0 #1c1016,
+    0 4px 8px rgb(0 0 0 / 0.35);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
+}
+
+[data-skin='rich'] .btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.5),
+    0 0 0 #1c1016;
+}
+
+[data-skin='rich'] .btn.primary {
+  border-color: #a8475c;
+  background: linear-gradient(180deg, #ffb4bd, #f58697);
+  color: var(--accent-ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 2px 0 #8f3549,
+    0 5px 10px rgb(0 0 0 / 0.4);
+}
+
+[data-skin='rich'] .btn.ghost {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='rich'] .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, #6b3a4b, #55303f);
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.5),
+    0 0 10px rgb(255 154 168 / 0.35);
+}
+
+/* ───────── 部品をはめ込む面 ───────── */
+[data-skin='rich'] .widget {
+  background: linear-gradient(180deg, #452c39, #35212c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 -2px 0 rgb(0 0 0 / 0.35),
+    0 6px 14px rgb(0 0 0 / 0.35);
+}
+
+[data-skin='rich'] .w-label {
+  color: var(--text);
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.55);
+}
+
+[data-skin='rich'] .w-readout {
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.45);
+  opacity: 1;
+}
+
+[data-skin='rich'] .w-readout:empty {
+  display: none;
+}
+
+[data-skin='rich'] .w-hint {
+  border-color: #1c1016;
+  background: var(--cap);
+  color: #4a303d;
+  box-shadow: 0 2px 0 #8f7a69;
+}
+
+/* ───────── スティック: くぼみと、ぷにっとした肉球 ───────── */
+[data-skin='rich'] .joy-base {
+  background:
+    /* 倒した方向がほんのり光る */
+    radial-gradient(
+      circle closest-side at calc(50% + var(--kx, 0) * 26%) calc(50% - var(--ky, 0) * 26%),
+      rgb(255 154 168 / calc(0.1 + var(--kd, 0) * 0.3)) 0,
+      transparent 62%
+    ),
+    /* 目盛り */
+    repeating-conic-gradient(from -1.5deg, rgb(246 233 218 / 0.7) 0 3deg, transparent 3deg 45deg),
+    radial-gradient(circle closest-side, #130a0f 0, #26151d 74%, #0f070b 84%, #0f070b 100%);
+  box-shadow: 0 2px 0 rgb(255 255 255 / 0.07);
+}
+
+/* 目盛りを外周だけに残し、内側はくぼみで覆う */
+[data-skin='rich'] .joy-base::before {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle closest-side at calc(50% + var(--kx, 0) * 30%) calc(50% - var(--ky, 0) * 30%),
+      rgb(255 154 168 / calc(0.08 + var(--kd, 0) * 0.28)) 0,
+      transparent 60%
+    ),
+    radial-gradient(circle closest-side, #1b0e15 0, #2a1820 70%, #100810 100%);
+  box-shadow:
+    inset 0 10px 22px rgb(0 0 0 / 0.75),
+    inset 0 -3px 6px rgb(255 255 255 / 0.05),
+    0 0 0 3px #6d4b5b,
+    0 0 0 5px #1c1016;
+}
+
+[data-skin='rich'] .axis-x .joy-base,
+[data-skin='rich'] .axis-y .joy-base {
+  background: linear-gradient(180deg, #130a0f, #26151d);
+  box-shadow:
+    inset 0 10px 20px rgb(0 0 0 / 0.75),
+    0 0 0 3px #6d4b5b,
+    0 0 0 5px #1c1016;
+}
+
+[data-skin='rich'] .axis-x .joy-base::before,
+[data-skin='rich'] .axis-y .joy-base::before {
+  content: none;
+}
+
+[data-skin='rich'] .joy-knob {
+  position: relative;
+  z-index: 1;
+  background: radial-gradient(circle at 34% 26%, #ffe3e5 0, #ffb0b9 30%, #f58697 66%, #c85a70 100%);
+  box-shadow:
+    calc(var(--kx, 0) * -6px) calc(12px + var(--ky, 0) * 6px) 18px rgb(0 0 0 / 0.55),
+    inset 0 -8px 12px rgb(140 40 62 / 0.5),
+    inset 0 4px 5px rgb(255 255 255 / 0.55);
+  /* 倒した向きへ少し伸びる（ゴムのつまみらしさ） */
+  transform: translate(calc(var(--kx, 0) * 63.6%), calc(var(--ky, 0) * -63.6%)) rotate(var(--ka, 0rad))
+    scale(calc(1 + var(--kd, 0) * 0.05), calc(1 - var(--kd, 0) * 0.035)) rotate(calc(var(--ka, 0rad) * -1));
+  transition: filter 0.1s;
+}
+
+[data-skin='rich'] .axis-y .joy-knob {
+  transform: translateY(calc(var(--ky, 0) * -63.6%)) scale(calc(1 - var(--kd, 0) * 0.04), calc(1 + var(--kd, 0) * 0.06));
+}
+
+[data-skin='rich'] .joy-knob svg {
+  fill: #b3465c;
+  opacity: 0.8;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.4));
+}
+
+[data-skin='rich'] .widget.active .joy-knob {
+  filter: brightness(1.06) saturate(1.1);
+}
+
+/* ───────── スライダー: 溝・目盛り・LEDの帯・樹脂のつまみ ───────── */
+[data-skin='rich'] .sl-track {
+  border-radius: 14px;
+  background: linear-gradient(90deg, #100810, #2a1820 45%, #2a1820 55%, #100810);
+  box-shadow:
+    inset 0 6px 14px rgb(0 0 0 / 0.75),
+    0 0 0 2px #6d4b5b,
+    0 0 0 4px #1c1016;
+}
+
+[data-skin='rich'] .horizontal .sl-track {
+  background: linear-gradient(180deg, #100810, #2a1820 45%, #2a1820 55%, #100810);
+}
+
+[data-skin='rich'] .vertical .sl-track::before,
+[data-skin='rich'] .horizontal .sl-track::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-skin='rich'] .vertical .sl-track::before {
+  top: calc(var(--thumb) / 2);
+  bottom: calc(var(--thumb) / 2);
+  left: -14px;
+  width: 7px;
+  background: repeating-linear-gradient(to bottom, rgb(246 233 218 / 0.75) 0 2px, transparent 2px 12.5%);
+  border-bottom: 2px solid rgb(246 233 218 / 0.75);
+}
+
+[data-skin='rich'] .horizontal .sl-track::before {
+  left: calc(var(--thumb) / 2);
+  right: calc(var(--thumb) / 2);
+  top: -12px;
+  height: 7px;
+  background: repeating-linear-gradient(to right, rgb(246 233 218 / 0.75) 0 2px, transparent 2px 12.5%);
+  border-right: 2px solid rgb(246 233 218 / 0.75);
+}
+
+[data-skin='rich'] .sl-fill {
+  border-radius: 3px;
+  box-shadow: 0 0 10px rgb(255 154 168 / 0.6);
+}
+
+[data-skin='rich'] .vertical .sl-fill {
+  left: 44%;
+  right: 44%;
+  bottom: 8px;
+  height: calc(var(--thumb) / 2 - 8px + var(--r) * (100% - var(--thumb)));
+  background: repeating-linear-gradient(to top, #ffb4bd 0 5px, transparent 5px 8px);
+}
+
+[data-skin='rich'] .horizontal .sl-fill {
+  top: 44%;
+  bottom: 44%;
+  left: 8px;
+  width: calc(var(--thumb) / 2 - 8px + var(--r) * (100% - var(--thumb)));
+  background: repeating-linear-gradient(to right, #ffb4bd 0 5px, transparent 5px 8px);
+}
+
+[data-skin='rich'] .sl-thumb {
+  border-radius: 9px;
+  box-shadow:
+    0 6px 10px rgb(0 0 0 / 0.55),
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    inset 0 -3px 0 rgb(0 0 0 / 0.18);
+}
+
+[data-skin='rich'] .vertical .sl-thumb {
+  left: -5px;
+  right: -5px;
+  background:
+    linear-gradient(#ff9aa8, #ff9aa8) center / 100% 3px no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 4px, rgb(0 0 0 / 0.16) 4px 6px),
+    linear-gradient(180deg, var(--cap), var(--cap-shade));
+}
+
+[data-skin='rich'] .horizontal .sl-thumb {
+  top: -5px;
+  bottom: -5px;
+  background:
+    linear-gradient(#ff9aa8, #ff9aa8) center / 3px 100% no-repeat,
+    repeating-linear-gradient(to right, transparent 0 4px, rgb(0 0 0 / 0.16) 4px 6px),
+    linear-gradient(90deg, var(--cap), var(--cap-shade));
+}
+
+/* ───────── 押しボタン ───────── */
+[data-skin='rich'] .btn-face {
+  margin-bottom: 7px;
+  border-radius: 18px;
+  background: radial-gradient(120% 120% at 38% 22%, #ffc4cb 0, #f58697 52%, #c2566c 100%);
+  color: var(--accent-ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.4);
+  box-shadow:
+    inset 0 3px 3px rgb(255 255 255 / 0.55),
+    inset 0 -5px 8px rgb(140 40 62 / 0.4),
+    0 7px 0 #8f3549,
+    0 12px 16px rgb(0 0 0 / 0.5);
+}
+
+[data-skin='rich'] .w-button.active .btn-face {
+  background: radial-gradient(120% 120% at 38% 22%, #ffe0e3 0, #ff9aa8 52%, #dd6a80 100%);
+  transform: translateY(6px);
+  box-shadow:
+    inset 0 3px 6px rgb(140 40 62 / 0.45),
+    0 1px 0 #8f3549,
+    0 0 22px rgb(255 154 168 / 0.7);
+}
+
+/* ───────── スイッチ ───────── */
+[data-skin='rich'] .tg-face {
+  background: var(--well);
+  box-shadow:
+    inset 0 4px 8px rgb(0 0 0 / 0.8),
+    0 0 0 2px #6d4b5b,
+    0 0 0 4px #1c1016;
+}
+
+[data-skin='rich'] .tg-knob {
+  background: linear-gradient(180deg, var(--cap), var(--cap-shade));
+  box-shadow:
+    0 3px 5px rgb(0 0 0 / 0.6),
+    inset 0 2px 0 rgb(255 255 255 / 0.7);
+}
+
+[data-skin='rich'] .w-toggle.active .tg-face {
+  background: linear-gradient(90deg, #6a3f12, #2a1820 70%);
+  box-shadow:
+    inset 0 4px 8px rgb(0 0 0 / 0.7),
+    0 0 0 2px #6d4b5b,
+    0 0 0 4px #1c1016,
+    0 0 16px rgb(255 184 77 / 0.55);
+}
+
+[data-skin='rich'] .w-toggle.active .tg-knob {
+  background: linear-gradient(180deg, #ffd58f, var(--led));
+}
+
+/* ───────── ＋／− の調整 ───────── */
+[data-skin='rich'] .adj-btn {
+  background: linear-gradient(180deg, var(--cap), var(--cap-shade));
+  color: #4a303d;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    0 4px 0 #8f7a69,
+    0 7px 10px rgb(0 0 0 / 0.45);
+}
+
+[data-skin='rich'] .adj-btn:active {
+  background: linear-gradient(180deg, #ffc4cb, #f58697);
+  color: var(--accent-ink);
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 4px rgb(140 40 62 / 0.4),
+    0 1px 0 #8f3549;
+}
+
+[data-skin='rich'] .adj-value {
+  padding: 2px 10px;
+  border-radius: 7px;
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
+}
+
+/* ───────── モニター: 液晶 ───────── */
+[data-skin='rich'] .w-monitor {
+  --accent: #17352a;
+  background:
+    repeating-linear-gradient(0deg, rgb(23 53 42 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #d3f0de, #a9d8bf);
+  color: var(--lcd-ink);
+  box-shadow:
+    inset 0 4px 10px rgb(0 0 0 / 0.4),
+    inset 0 0 0 2px rgb(23 53 42 / 0.25),
+    0 0 0 3px #1c1016,
+    0 6px 14px rgb(0 0 0 / 0.35);
+}
+
+[data-skin='rich'] .w-monitor .w-label {
+  color: #2c5a47;
+  text-shadow: none;
+}
+
+[data-skin='rich'] .w-monitor .mon-unit {
+  color: #2c5a47;
+}
+
+[data-skin='rich'] .mon-value {
+  letter-spacing: 0.03em;
+}
+
+[data-skin='rich'] .w-text {
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+/* ───────── ダイアログ・帯 ───────── */
+[data-skin='rich'] .sheet {
+  border-color: #1c1016;
+  background: linear-gradient(180deg, #452c39, #33202a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 24px 60px rgb(0 0 0 / 0.6);
+}
+
+[data-skin='rich'] .panel-item,
+[data-skin='rich'] .tune-row {
+  background: #2c1a24;
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.45);
+}
+
+[data-skin='rich'] .field input,
+[data-skin='rich'] .code,
+[data-skin='rich'] .log {
+  background: var(--well);
+  border-color: #1c1016;
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6);
+}
+
+[data-skin='rich'] .rec-bar,
+[data-skin='rich'] .sim-bench .sim-hud {
+  background: linear-gradient(180deg, #452c39, #35212c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 4px 10px rgb(0 0 0 / 0.3);
+}
+
+[data-skin='rich'] .rec-time {
+  padding: 2px 10px;
+  border-radius: 7px;
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
+}
+
+[data-skin='rich'] .sim-chip {
+  border-color: #1c1016;
+  background: linear-gradient(180deg, #55374a, #3d2733);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 2px 0 #1c1016;
+}
+
+[data-skin='rich'] .sim-chip[aria-pressed='true'] {
+  border-color: #a8475c;
+  background: linear-gradient(180deg, #ffb4bd, #f58697);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 2px 0 #8f3549;
+}
+
+[data-skin='rich'] .sim-banner-text {
+  color: #fff6ea;
+  text-shadow:
+    0 3px 0 #8f3549,
+    0 6px 0 rgb(0 0 0 / 0.35),
+    0 0 26px rgb(255 154 168 / 0.6);
+}
+
+[data-skin='rich'] .toast {
+  background: var(--cap);
+  color: #3b2531;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.5);
+}
+
+/* ───────── 練習中: 後ろの土俵を見せるため、面は透かして部品だけ残す ───────── */
+[data-skin='rich'] .sim-drive .widget {
+  background: rgb(36 21 29 / 0.16);
+  box-shadow: none;
+}
+
+[data-skin='rich'] .sim-drive .joy-knob,
+[data-skin='rich'] .sim-drive .sl-thumb {
+  opacity: 0.9;
+}
+
+/* 台座は輪郭だけにして、土俵が透けて見えるようにする */
+[data-skin='rich'] .sim-drive .joy-base {
+  background: none;
+  box-shadow: none;
+}
+
+[data-skin='rich'] .sim-drive .joy-base::before {
+  inset: 3%;
+  background: radial-gradient(
+    circle closest-side at calc(50% + var(--kx, 0) * 30%) calc(50% - var(--ky, 0) * 30%),
+    rgb(255 154 168 / calc(0.1 + var(--kd, 0) * 0.3)) 0,
+    rgb(23 12 18 / 0.32) 62%
+  );
+  box-shadow:
+    0 0 0 2px rgb(251 241 226 / 0.55),
+    0 0 0 4px rgb(23 12 18 / 0.45);
+}
+
+[data-skin='rich'] .sim-drive .axis-x .joy-base,
+[data-skin='rich'] .sim-drive .axis-y .joy-base {
+  background: rgb(23 12 18 / 0.32);
+  box-shadow:
+    0 0 0 2px rgb(251 241 226 / 0.55),
+    0 0 0 4px rgb(23 12 18 / 0.45);
+}
+
+[data-skin='rich'] .sim-drive .sl-track {
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-skin='rich'] .joy-knob {
+    transform: translate(calc(var(--kx, 0) * 63.6%), calc(var(--ky, 0) * -63.6%));
+  }
+}

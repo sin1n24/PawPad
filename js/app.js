@@ -419,6 +419,23 @@ function renderTune() {
   if (!rows.children.length) rows.textContent = 'このパネルには調整できる部品がありません。';
 }
 
+// ───────── 見た目（シンプル／リッチ） ─────────
+function setSkin(skin, { remember = true } = {}) {
+  const rich = skin === 'rich';
+  if (rich) document.documentElement.dataset.skin = 'rich';
+  else delete document.documentElement.dataset.skin;
+  $('btnSkinSimple').setAttribute('aria-pressed', String(!rich));
+  $('btnSkinRich').setAttribute('aria-pressed', String(rich));
+  document.querySelector('meta[name="theme-color"]').content = rich ? '#2c1a24' : '#15171d';
+  if (remember) {
+    try {
+      localStorage.setItem('pawpad.skin', rich ? 'rich' : 'simple');
+    } catch {
+      /* 覚えられなくても切り替えはできる */
+    }
+  }
+}
+
 // ───────── 通信ログ ─────────
 const logLines = [];
 function addLog(dir, bytes) {
@@ -463,6 +480,7 @@ function start() {
   $('inPrefix').value = nameFromUrl || initial.panel.prefix || '';
   renderState({ state: 'idle', name: '' });
   renderRecorder();
+  setSkin(document.documentElement.dataset.skin === 'rich' ? 'rich' : 'simple', { remember: false });
   if (!PadLink.supported) showNotice();
   // マウスのある端末（パソコン）では、最初からキーの割り当てを見せる
   inputs.setHints(window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -585,6 +603,9 @@ function start() {
       toast(err.message);
     }
   });
+
+  $('btnSkinSimple').addEventListener('click', () => setSkin('simple'));
+  $('btnSkinRich').addEventListener('click', () => setSkin('rich'));
 
   $('btnFullscreen').addEventListener('click', async () => {
     $('dlgMenu').close();

@@ -124,8 +124,13 @@ function joystick(cfg, out, hooks) {
   const paint = () => {
     const vx = rateToValue(rx, min, max, cfg.invertX);
     const vy = rateToValue(ry, min, max, cfg.invertY);
-    knob.style.setProperty('--kx', (rx - 0.5) * 2);
-    knob.style.setProperty('--ky', (ry - 0.5) * 2);
+    const kx = (rx - 0.5) * 2;
+    const ky = (ry - 0.5) * 2;
+    root.style.setProperty('--kx', kx);
+    root.style.setProperty('--ky', ky);
+    // リッチモードの「つまみが倒した向きへ伸びる」表現用（量0〜1と、画面上の向き）
+    root.style.setProperty('--kd', Math.min(1, Math.hypot(kx, ky)).toFixed(3));
+    root.style.setProperty('--ka', `${Math.atan2(-ky, kx).toFixed(3)}rad`);
     readout.textContent = [hasCh(chX) ? vx : null, hasCh(chY) ? vy : null].filter((v) => v !== null).join(' , ');
     return [vx, vy];
   };

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Recorder, formatTime } from '../js/recorder.js';
 import { makeTransform } from '../js/robots.js';
 import { planBindings, tiltToAxes } from '../js/inputs.js';
-import { PRESETS, shareUrl, readHash } from '../js/panels.js';
+import { PRESETS, shareUrl, readHash, validatePanel } from '../js/panels.js';
 
 // ───────── 記録と再生 ─────────
 function fakeClock() {
@@ -165,4 +165,13 @@ test('QRシート: プリセットは短いURL、機体名つきで読み戻せ�
   assert.equal(back.name, 'MiniKawa12');
   // シートへ渡すのは # 以降だけ
   assert.equal(shareUrl('', { presetId: 'tank', panel: PRESETS.tank, name: '' }), '#preset=tank');
+});
+
+// ───────── パネルの検証 ─────────
+test('検証: プリセットは全部通る。スイッチの init は true / false で書ける', () => {
+  for (const preset of Object.values(PRESETS)) assert.deepEqual(validatePanel(preset), []);
+  const panel = { name: 'x', widgets: [{ type: 'toggle', x: 0, y: 0, w: 2, h: 2, ch: 1, init: true }] };
+  assert.deepEqual(validatePanel(panel), []);
+  panel.widgets.push({ type: 'slider', x: 2, y: 0, w: 2, h: 2, ch: 2, init: true });
+  assert.equal(validatePanel(panel).length, 1, 'スライダーの init は数値');
 });

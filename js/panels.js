@@ -71,6 +71,8 @@ export function validatePanel(panel) {
       if (!Number.isInteger(ch) || ch < 0 || ch > 254) errors.push(`${where}: チャンネルは0〜254です`);
     }
     for (const key of ['min', 'max', 'init', 'on', 'off']) {
+      // スイッチの init は「はじめからオンか」の true / false
+      if (w.type === 'toggle' && key === 'init' && typeof w.init === 'boolean') continue;
       if (w[key] !== undefined && (typeof w[key] !== 'number' || w[key] < 0 || w[key] > 254)) {
         if (!(w.type === 'monitor' && (key === 'min' || key === 'max'))) {
           errors.push(`${where}: ${key} は0〜254です（255は「未受信」の予約値）`);
