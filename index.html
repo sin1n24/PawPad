@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>PawPad — ブラウザで動くロボットコントローラー</title>
-  <meta name="description" content="アプリのインストール不要。URLを開くだけでESP32ロボットをBluetoothで操縦できる、UGOKU Pad互換のWebコントローラー。">
+  <meta name="description" content="アプリのインストール不要。URLを開くだけでESP32ロボットをBluetoothで操縦できる、UGOKU Pad互換のWebコントローラー。ロボットがなくても練習できるシミュレーターつき。">
   <meta name="theme-color" content="#15171d">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,6 +25,7 @@
       <span class="brand-caret" aria-hidden="true">▾</span>
     </button>
     <span id="status" class="status" data-state="idle" role="status">未接続</span>
+    <button id="btnSim" class="btn" type="button" aria-pressed="false">練習</button>
     <button id="btnConnect" class="btn primary" type="button">接続</button>
   </header>
 
@@ -33,12 +34,33 @@
     <p id="noticeBody"></p>
     <div class="notice-actions">
       <a id="noticeLink" class="btn primary" target="_blank" rel="noopener" hidden></a>
-      <button id="btnDemo" class="btn" type="button">接続せずに画面を試す</button>
+      <button id="btnNoticeSim" class="btn" type="button">シミュレーターで練習する</button>
       <a class="btn" href="manual.html#devices" target="_blank" rel="noopener">使える端末を見る</a>
+      <button id="btnNoticeClose" class="btn ghost" type="button" aria-label="閉じる">✕</button>
     </div>
   </div>
 
-  <main id="panel" class="panel" aria-label="操作パネル"></main>
+  <!-- 記録と再生 -->
+  <div id="recBar" class="rec-bar" hidden>
+    <button id="btnRec" class="btn rec" type="button">● 記録</button>
+    <button id="btnPlay" class="btn" type="button" disabled>▶ 再生</button>
+    <button id="btnLoop" class="btn" type="button" aria-pressed="false">くり返し</button>
+    <span id="recTime" class="rec-time">0:00.0</span>
+    <span class="rec-spacer"></span>
+    <button id="btnRecSave" class="btn" type="button" disabled>保存</button>
+    <button id="btnRecLoad" class="btn" type="button">読込</button>
+    <button id="btnRecClose" class="btn ghost" type="button" aria-label="記録と再生を閉じる">✕</button>
+    <input id="inRecFile" type="file" accept="application/json,.json" hidden>
+  </div>
+
+  <!-- シミュレーターの帯 -->
+  <div id="simHud" class="sim-hud" hidden></div>
+
+  <div class="stage">
+    <canvas id="simCanvas" class="sim-canvas" aria-hidden="true"></canvas>
+    <main id="panel" class="panel" aria-label="操作パネル"></main>
+    <div id="simBanner" class="sim-banner" hidden></div>
+  </div>
 
   <div id="toast" class="toast" role="alert" hidden></div>
 
@@ -64,6 +86,18 @@
     <div class="menu-actions">
       <button id="btnShare" class="btn" type="button">QR・URLで配る</button>
       <button id="btnEdit" class="btn" type="button">編集する</button>
+    </div>
+
+    <h3>操縦</h3>
+    <div class="menu-actions">
+      <button id="btnRecorder" class="btn" type="button">記録と再生</button>
+      <button id="btnTune" class="btn" type="button">機体ごとの調整</button>
+      <button id="btnTilt" class="btn" type="button" aria-pressed="false">傾きで操縦</button>
+    </div>
+    <p class="fineprint tight">キーボードやゲームパッドは、つなぐだけでそのまま使えます。</p>
+
+    <h3>そのほか</h3>
+    <div class="menu-actions">
       <button id="btnFullscreen" class="btn" type="button">全画面にする</button>
       <button id="btnLog" class="btn" type="button">通信ログ</button>
       <a class="btn" href="manual.html" target="_blank" rel="noopener">取扱説明書</a>
@@ -95,6 +129,7 @@
     </label>
     <div class="menu-actions">
       <button id="btnCopyUrl" class="btn primary" type="button">URLをコピー</button>
+      <a id="lnkSheet" class="btn" href="sheet.html" target="_blank" rel="noopener">機体ごとのQRシートを印刷</a>
     </div>
   </dialog>
 
@@ -114,6 +149,20 @@
       <button id="btnApplyPanel" class="btn primary" type="button">反映する</button>
       <button id="btnSavePanel" class="btn" type="button">この端末に保存</button>
       <button id="btnDeletePanel" class="btn danger" type="button" hidden>保存分を消す</button>
+    </div>
+  </dialog>
+
+  <!-- 機体ごとの調整 -->
+  <dialog id="dlgTune" class="sheet">
+    <form method="dialog" class="sheet-head">
+      <h2>機体ごとの調整</h2>
+      <button class="btn ghost" value="close" aria-label="閉じる">✕</button>
+    </form>
+    <p class="lead"><strong id="tuneRobot"></strong> の設定です。この端末が機体の名前ごとに覚えます。</p>
+    <div id="tuneRows" class="tune-rows"></div>
+    <p class="fineprint tight">反転：動きが逆のときに入れます。トリム：指を離しても少し動くときに、止まる値へずらします。</p>
+    <div class="menu-actions">
+      <button id="btnTuneReset" class="btn danger" type="button">この機体の調整を消す</button>
     </div>
   </dialog>
 

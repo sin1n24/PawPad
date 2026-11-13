@@ -1,6 +1,6 @@
 // 会場の電波が悪くても、一度開いた端末では動くようにする。
 // ネットワーク優先・失敗時だけキャッシュ（更新が古いまま残らない）
-const CACHE = 'pawpad-v2';
+const CACHE = 'pawpad-v4';
 const SHELL = [
   './',
   'index.html',
@@ -11,6 +11,14 @@ const SHELL = [
   'manual/04-share.png',
   'manual/05-sample.png',
   'manual/06-custom.png',
+  'manual/07-record.png',
+  'manual/08-tune.png',
+  'manual/09-sheet.png',
+  'manual/sim-battle.png',
+  'manual/sim-slalom.png',
+  'manual/sim-free.png',
+  'manual/sim-bench.png',
+  'manual/sim-portrait.png',
   'style.css',
   'icon.svg',
   'manifest.webmanifest',
@@ -20,6 +28,16 @@ const SHELL = [
   'js/protocol.js',
   'js/widgets.js',
   'js/panels.js',
+  'js/inputs.js',
+  'js/recorder.js',
+  'js/robots.js',
+  'js/sheet.js',
+  'js/sim/index.js',
+  'js/sim/firmware.js',
+  'js/sim/physics.js',
+  'js/sim/world.js',
+  'js/sim/render.js',
+  'sheet.html',
 ];
 
 self.addEventListener('install', (event) => {

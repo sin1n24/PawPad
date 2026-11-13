@@ -164,11 +164,12 @@
     </div>
     <p>
       PawPad（ポウパッド）は、<strong>アプリを入れずにURLを開くだけ</strong>でロボットを操縦できるコントローラーです。
-      スマホやパソコンのブラウザから、Bluetoothでロボットにつながります。
+      スマホやパソコンのブラウザから、Bluetoothでロボットにつながります。ロボットが手元になくても、画面の中のロボットで練習できます。
     </p>
     <div class="cta">
       <a class="btn primary" href="./">PawPad を開く</a>
       <a class="btn" href="#quick">すぐ使いたい人はここから</a>
+      <a class="btn" href="#sim">ロボットなしで練習する</a>
     </div>
   </header>
 
@@ -179,8 +180,12 @@
       <li><a href="#quick">3ステップで操縦する</a></li>
       <li><a href="#screen">画面の見方</a></li>
       <li><a href="#safety">安全に使うために</a></li>
+      <li><a href="#sim">ロボットなしで練習する</a></li>
+      <li><a href="#inputs">キーボード・ゲームパッド・傾き</a></li>
       <li><a href="#panels">パネルを切り替える</a></li>
       <li><a href="#share">QRコードで配る</a></li>
+      <li><a href="#record">操作を記録して再生する</a></li>
+      <li><a href="#tune">機体ごとの調整</a></li>
       <li><a href="#custom">パネルを自作する</a></li>
       <li><a href="#offline">ホーム画面に置く・電波が悪い会場</a></li>
       <li><a href="#firmware">ロボット側のプログラム</a></li>
@@ -197,7 +202,7 @@
         <tbody>
           <tr><td>Android スマホ・タブレット</td><td>Chrome、Edge</td><td class="yes">○ 使える</td><td>Bluetooth をオンにしておく</td></tr>
           <tr><td>Windows・Mac・Chromebook</td><td>Chrome、Edge</td><td class="yes">○ 使える</td><td>Bluetooth つきのパソコン</td></tr>
-          <tr><td>iPhone・iPad</td><td>Safari、Chrome など全部</td><td class="no">× 使えない</td><td>下の「iPhone・iPad の人へ」を見てください</td></tr>
+          <tr><td>iPhone・iPad</td><td>Safari、Chrome など全部</td><td class="no">× 練習だけ</td><td>下の「iPhone・iPad の人へ」を見てください</td></tr>
           <tr><td>どの端末でも</td><td>Firefox</td><td class="no">× 使えない</td><td>Chrome か Edge で開いてください</td></tr>
         </tbody>
       </table>
@@ -208,6 +213,7 @@
         iPhone・iPad のブラウザは、ページからBluetoothにつなぐ機能を持っていません。同じロボットを操縦できる本家アプリ
         <a href="https://apps.apple.com/jp/app/ugoku-pad/id6739496098" target="_blank" rel="noopener">UGOKU Pad（App Store）</a>
         を入れてください。PawPad は UGOKU Pad と同じ通信方式なので、どちらを使ってもロボットは同じように動きます。
+        なお、<a href="#sim">ロボットなしの練習（シミュレーター）</a>は iPhone・iPad でもそのまま使えます。
       </p>
     </div>
   </section>
@@ -260,7 +266,8 @@
       <table>
         <tbody>
           <tr><th>左：🐾 と パネル名</th><td>押すとメニューが開きます（パネルの切り替え、QR、編集など）</td></tr>
-          <tr><th>まんなか：丸と文字</th><td>つながり具合です。灰色＝未接続、黄色の点滅＝接続中・再接続中、緑＝つながっている（ロボットの名前を表示）</td></tr>
+          <tr><th>まんなか：丸と文字</th><td>つながり具合です。灰色＝未接続、黄色の点滅＝接続中・再接続中、黄色＝練習中、緑＝つながっている（ロボットの名前を表示）</td></tr>
+          <tr><th>右：練習</th><td>ロボットなしで練習する（<a href="#sim">5. シミュレーター</a>）。もう一度押すと終わる</td></tr>
           <tr><th>右：接続／切断</th><td>ロボットにつなぐ、切る</td></tr>
         </tbody>
       </table>
@@ -303,13 +310,145 @@
     </ul>
     <p>
       ただし、<strong>電波が急に届かなくなった場合は「止まれ」も届きません</strong>。そのときロボットがどう動くかは、ロボット側のプログラムしだいです
-      （<a href="#firmware">9. ロボット側のプログラム</a>）。
+      （<a href="#firmware">13. ロボット側のプログラム</a>）。
     </p>
+  </section>
+
+  <section id="sim">
+    <h2><span class="num">5</span>ロボットなしで練習する（シミュレーター）</h2>
+    <p>
+      右上の「練習」を押すと、画面の中のロボットを操縦できます。ロボットが手元になくても、<strong>iPhone・iPad でも</strong>使えます。
+      もう一度「練習」を押すと終わります。
+    </p>
+    <div class="pair">
+      <figure>
+        <img src="manual/sim-battle.png" alt="対戦モード。土俵の上で、自分のロボットとCPUのロボットが押し合っている" width="1440" height="680" loading="lazy">
+        <figcaption>対戦：ピンクが自分、水色がCPU</figcaption>
+      </figure>
+      <figure>
+        <img src="manual/sim-slalom.png" alt="スラロームモード。番号のついたコーンのゲートが並んでいる" width="1440" height="680" loading="lazy">
+        <figcaption>スラローム：番号の順にゲートを通る</figcaption>
+      </figure>
+    </div>
+
+    <h3>3つのモード</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>モード</th><th>あそびかた</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>対戦</strong></td>
+            <td>
+              CPUのロボットを<strong>土俵の外へ押し出す</strong>と1本。先に2本とったほうの勝ちです。「3、2、1」のあいだは動けません。
+              「CPU: やさしい」を押すと、強さが やさしい → ふつう → つよい と変わります。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>スラローム</strong></td>
+            <td>
+              1、2、3… の順にゲート（コーンとコーンのあいだ）を通り、最後に <strong>G</strong>（ゴール）を通ります。走り出すと時計が動きます。
+              コーンに当たると1個につき <strong>+1秒</strong>。いちばん速かったタイムは「ベスト」として残ります。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>フリー</strong></td>
+            <td>箱やコーンを押して、自由に練習します。土俵から落ちても、すぐに戻ってきます。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>上の「やり直す」で、いつでも最初からやり直せます。</p>
+
+    <h3>勝つためのコツ</h3>
+    <ul>
+      <li><strong>横から押す</strong>：ロボットは横向きの力に弱く、正面から押し合うより動かしやすくなります。</li>
+      <li><strong>アームですくう</strong>：相手に当てながらアームをすばやく上げると、相手が浮いてふんばれなくなります。そのまま押し込みます。</li>
+      <li><strong>土俵ぎわに気をつける</strong>：自分の車輪が土俵から出ると、その車輪は空回りします。</li>
+    </ul>
+    <figure class="phone">
+      <img src="manual/sim-portrait.png" alt="スマホを縦に持ったときの練習画面。上に土俵、下にスティックとスライダー" width="760" height="1400" loading="lazy">
+      <figcaption>練習中は、スティックが小さく端に寄ります。枠の中ならどこを触っても操縦できます</figcaption>
+    </figure>
+
+    <h3>しくみと、できること</h3>
+    <p>
+      練習中も、PawPad は本物のロボットに送るのと<strong>まったく同じデータ</strong>を作っています。それを画面の中の「仮想ロボット」が受け取って動きます。
+      だから、<strong>自作したパネルがちゃんと動くかを、ロボットなしで確かめる</strong>のにも使えます。
+    </p>
+    <ul>
+      <li>スティックを<strong>上に倒すと前進、右に倒すと右回り</strong>として動きます。</li>
+      <li>左右2本の縦スティックがあるパネルでは、左のスティックが左の車輪、右のスティックが右の車輪になります。</li>
+      <li>走るための部品がないパネルでは、土俵のかわりに<strong>部品の表示</strong>（LEDとサーボ）が出ます。モニターには、にせのセンサーの値が届きます。</li>
+    </ul>
+    <figure>
+      <img src="manual/sim-bench.png" alt="部品の表示。ch1のLEDが光り、ch2とch3のサーボの向きが変わっている" width="1440" height="680" loading="lazy">
+      <figcaption>走る部品がないパネルでは、届いた値でLEDとサーボが動く</figcaption>
+    </figure>
+    <div class="note">
+      <p>
+        仮想ロボットの速さや曲がり方は、あなたのロボットと同じではありません。前後や左右が本物と逆になるときは、本物のほうを
+        <a href="#tune">機体ごとの調整</a>で合わせてください。
+      </p>
+    </div>
+  </section>
+
+  <section id="inputs">
+    <h2><span class="num">6</span>キーボード・ゲームパッド・傾きで操縦する</h2>
+    <p>画面を触るかわりに、ほかの道具でも操縦できます。設定はいりません。本物のロボットでも、練習でも使えます。</p>
+
+    <h3>キーボード（パソコン）</h3>
+    <p>パソコンでは、部品の見出しの横に、使えるキーが小さく表示されます。</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>部品</th><th>キー</th></tr></thead>
+        <tbody>
+          <tr><td>1つめのスティック</td><td><code>W</code> <code>A</code> <code>S</code> <code>D</code>（スティックが1本だけなら、矢印キーでも動きます）</td></tr>
+          <tr><td>2つめのスティック</td><td>矢印キー</td></tr>
+          <tr><td>スライダー</td><td>1つめ <code>I</code>（上げる）<code>K</code>（下げる）、2つめ <code>U</code> <code>J</code>、3つめ <code>O</code> <code>L</code></td></tr>
+          <tr><td>ボタン</td><td>1つめから順に <code>スペース</code> <code>F</code> <code>G</code> <code>H</code></td></tr>
+          <tr><td>スイッチ</td><td>1つめから順に <code>1</code> <code>2</code> <code>3</code> <code>4</code></td></tr>
+          <tr><td>＋／− の調整</td><td>1つめ <code>Q</code>（−）<code>E</code>（＋）、2つめ <code>Z</code> <code>C</code></td></tr>
+          <tr><td>ゆっくり動かす</td><td><code>Shift</code> を押しながら（スティックとスライダーが半分の倒し方になります）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>ゲームパッド</h3>
+    <p>
+      スマホやパソコンに、Bluetooth か USB でゲームパッドをつなぎます。どれかボタンを押すと「ゲームパッドをつなぎました」と出て、使えるようになります。
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>部品</th><th>ゲームパッド</th></tr></thead>
+        <tbody>
+          <tr><td>1つめのスティック</td><td>左スティック</td></tr>
+          <tr><td>2つめのスティック</td><td>右スティック</td></tr>
+          <tr><td>離すと戻るスライダー</td><td>スティックが1本のパネルでは右スティック。2本のパネルでは RT（上げる）と LT（下げる）</td></tr>
+          <tr><td>その場に残るスライダー</td><td>十字キーの上下（押しているあいだ動きます）</td></tr>
+          <tr><td>ボタン</td><td>1つめから順に A、B、X、Y</td></tr>
+          <tr><td>スイッチ</td><td>1つめから順に LB、RB</td></tr>
+          <tr><td>＋／− の調整</td><td>十字キーの左右</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>ボタンの名前は Xbox 型のものです。ほかの形のゲームパッドでは、同じ位置のボタンが対応します。</p>
+
+    <h3>スマホの傾き</h3>
+    <ol>
+      <li>左上のパネル名 →「傾きで操縦」を押す（はじめてのときは、傾きを使う許可を聞かれることがあります）</li>
+      <li><strong>スティックの枠に指を置く</strong>。置いたときの持ち方が「まっすぐ」になります</li>
+      <li>指を置いたまま、スマホを奥に倒すと前進、右に傾けると右回り</li>
+      <li>指を離すと止まります</li>
+    </ol>
+    <div class="note">
+      <p>安全のため、<strong>指を置いているあいだだけ</strong>傾きが効きます。スマホを落としそうになったら、指を離せば止まります。</p>
+    </div>
+    <p>ボタンやスイッチを押すと、スマホが小さく震えて押せたことがわかります（対応しているスマホだけ）。</p>
   </section>
 
   <!-- 5 -->
   <section id="panels">
-    <h2><span class="num">5</span>パネルを切り替える</h2>
+    <h2><span class="num">7</span>パネルを切り替える</h2>
     <p>ボタンやスティックの並びを「パネル」と呼びます。左上のパネル名を押すとメニューが開き、一覧から選べます。</p>
     <figure class="phone">
       <img src="manual/03-menu.png" alt="メニュー。パネルの一覧、接続する機体の名前、QR・編集・全画面・通信ログのボタンがある" width="760" height="1400" loading="lazy">
@@ -334,7 +473,7 @@
 
   <!-- 6 -->
   <section id="share">
-    <h2><span class="num">6</span>QRコードで配る<span class="who">主催者・先生向け</span></h2>
+    <h2><span class="num">8</span>QRコードで配る<span class="who">主催者・先生向け</span></h2>
     <p>
       参加者に同じパネルを使ってもらうときは、QRコードで配れます。読み取るだけで、そのパネルが開きます。
       参加者の端末での設定は<strong>いりません</strong>。
@@ -359,6 +498,16 @@
       <p>同じ名前のロボットが2台以上あると、一覧で見分けられません。イベントでは<strong>1台ずつ違う名前</strong>にしておくのがおすすめです。</p>
     </div>
 
+    <h3>機体ごとのQRシートを印刷する</h3>
+    <p>
+      「QR・URLで配る」の画面にある <strong>機体ごとのQRシートを印刷</strong> を押すと、<code>MiniKawa1</code>、<code>MiniKawa2</code>… と
+      番号のついたQRコードを、まとめて1枚に並べられます。名前の先頭、はじめの番号、台数を入れて「印刷する」を押します。
+    </p>
+    <figure>
+      <img src="manual/09-sheet.png" alt="QRシートの画面。ロボットの名前、QRコード、3つの手順が書かれたカードが並んでいる" width="1800" height="1280" loading="lazy">
+      <figcaption>点線で切って、ロボットや机に貼る</figcaption>
+    </figure>
+
     <h3>URLのしくみ</h3>
     <div class="table-scroll">
       <table>
@@ -373,9 +522,65 @@
     <pre><code>https://sin1.studio/PawPad/#preset=minikawa&amp;n=MiniKawa3</code></pre>
   </section>
 
+  <section id="record">
+    <h2><span class="num">9</span>操作を記録して再生する</h2>
+    <p>
+      自分の操縦を覚えさせて、同じ動きをもう一度させることができます。「前に進んで、右に回って、アームを上げる」のような決まった動きを作るのに使えます。
+    </p>
+    <ol>
+      <li>左上のパネル名 →「記録と再生」を押す。上に記録用の帯が出ます</li>
+      <li><strong>● 記録</strong> を押して、操縦する</li>
+      <li><strong>■ 止める</strong> を押す</li>
+      <li><strong>▶ 再生</strong> を押すと、同じ操作がくり返されます</li>
+    </ol>
+    <figure>
+      <img src="manual/07-record.png" alt="記録中の画面。上の帯に「止める」ボタンと経過時間が出ている" width="1440" height="680" loading="lazy">
+      <figcaption>記録中。練習（シミュレーター）と組み合わせると、安全に試せる</figcaption>
+    </figure>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><th>くり返し</th><td>オンにすると、再生が終わるたびに最初から始めます</td></tr>
+          <tr><th>保存</th><td>記録をファイルにして端末に保存します</td></tr>
+          <tr><th>読込</th><td>保存したファイルを読み込みます。ほかの人からもらったファイルも使えます</td></tr>
+          <tr><th>✕</th><td>帯を閉じます</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="warn">
+      <p><strong>再生中に画面やキーに触ると、すぐに再生が止まり、ロボットも止まります。</strong>危ないと思ったら、どこでもいいので触ってください。</p>
+      <p>ロボットは毎回まったく同じには動きません。床や電池の具合で少しずつずれるので、まわりに人や物がない場所で試しましょう。</p>
+    </div>
+    <p>記録できるのは1回につき5分までです。記録は、同じパネルで再生してください。</p>
+  </section>
+
+  <section id="tune">
+    <h2><span class="num">10</span>機体ごとの調整（逆向き・少し動くのを直す）</h2>
+    <p>
+      「前に倒したのに後ろへ進む」「指を離しても少し動く」といったロボットごとのクセを、パネルを書き換えずに直せます。
+      調整は<strong>ロボットの名前ごと</strong>にこの端末が覚えるので、次につないだときも同じ調整になります。
+    </p>
+    <ol>
+      <li>直したいロボットに接続する</li>
+      <li>左上のパネル名 →「機体ごとの調整」を押す</li>
+      <li>動きが逆の部品は <strong>反転</strong> にチェックを入れる</li>
+      <li>指を離しても動く部品は、<strong>トリム</strong>の ＋ と − で、止まるところを探す</li>
+    </ol>
+    <figure class="phone">
+      <img src="manual/08-tune.png" alt="機体ごとの調整の画面。部品ごとに反転のチェックとトリムの数字がある" width="760" height="1400" loading="lazy">
+      <figcaption>変えるとすぐロボットに反映される</figcaption>
+    </figure>
+    <ul>
+      <li>調整は、送る直前の値にかかります。パネルやQRコードの中身は変わりません。</li>
+      <li>ほかの端末には引き継がれません。端末ごとに調整してください。</li>
+      <li>接続していないときに開くと、「未接続・練習」用の調整になります。</li>
+      <li>「この機体の調整を消す」で、そのロボットの調整をなくせます。</li>
+    </ul>
+  </section>
+
   <!-- 7 -->
   <section id="custom">
-    <h2><span class="num">7</span>パネルを自作する<span class="who">作る人向け</span></h2>
+    <h2><span class="num">11</span>パネルを自作する<span class="who">作る人向け</span></h2>
     <p>
       左上のパネル名 →「編集する」で、パネルの中身を書き換えられます。パネルは<strong>横12マス × 縦6マス</strong>の方眼になっていて、
       部品ごとに「左上の位置（<code>x</code>、<code>y</code>）」と「大きさ（<code>w</code>、<code>h</code>）」を決めます。左上のマスが <code>x:0, y:0</code> です。
@@ -421,6 +626,17 @@
       <li>まちがいがあると、「反映する」を押したときに理由が赤い文字で出ます。</li>
     </ul>
 
+    <h3>練習（シミュレーター）でどう動くか</h3>
+    <p>自作のパネルも、そのまま練習に使えます。どの部品がロボットの何を動かすかは、次のきまりで決まります。</p>
+    <ul>
+      <li><code>chX</code> と <code>chY</code> の両方があるスティック → 左右で旋回、前後で前進・後退</li>
+      <li>それが無く、縦だけのスティック（<code>chY</code> だけ）が2本 → 1本めが左の車輪、2本めが右の車輪</li>
+      <li>残っているスライダー（無ければボタン） → アーム</li>
+    </ul>
+    <p>自分で決めたいときは、パネルに <code>"sim"</code> を足します。数字はチャンネルです。</p>
+    <pre><code>"sim": { "drive": "mix",  "turn": 1, "throttle": 2, "arm": 3 }
+"sim": { "drive": "tank", "left": 1, "right": 2,    "arm": 3 }</code></pre>
+
     <h3>反映・保存・配る</h3>
     <ul>
       <li><strong>反映する</strong>：いまの画面にだけ反映します。</li>
@@ -431,7 +647,7 @@
 
   <!-- 8 -->
   <section id="offline">
-    <h2><span class="num">8</span>ホーム画面に置く・電波が悪い会場</h2>
+    <h2><span class="num">12</span>ホーム画面に置く・電波が悪い会場</h2>
     <p>
       Chrome のメニュー（︙）から「ホーム画面に追加」または「アプリをインストール」を選ぶと、アプリのようにアイコンから開けます。
     </p>
@@ -444,7 +660,7 @@
 
   <!-- 9 -->
   <section id="firmware">
-    <h2><span class="num">9</span>ロボット側のプログラム<span class="who">作る人向け</span></h2>
+    <h2><span class="num">13</span>ロボット側のプログラム<span class="who">作る人向け</span></h2>
     <p>
       UGOKU Pad 用のプログラムがそのまま使えます。新しく作るときは、Arduino IDE のライブラリマネージャーで
       <a href="https://github.com/UGOKU-Lab/UGOKU-Pad_Arduino" target="_blank" rel="noopener">UGOKU-Pad</a> を入れます（BLE対応のESP32用）。
@@ -490,7 +706,7 @@ void loop() {
 
   <!-- 10 -->
   <section id="faq">
-    <h2><span class="num">10</span>困ったとき</h2>
+    <h2><span class="num">14</span>困ったとき</h2>
     <dl class="faq">
       <dt>「このブラウザはBluetooth接続に対応していません」と出る</dt>
       <dd>
@@ -512,12 +728,18 @@ void loop() {
       <dt>選んだのに「UGOKU Pad互換の機体ではないようです」と出る</dt>
       <dd>選んだ機器が、この通信方式に対応していません。別の機器を選んでいないか確かめてください。</dd>
 
+      <dt>キーボードやゲームパッドが効かない</dt>
+      <dd>メニューや設定の画面が開いているあいだは効きません。閉じてから操作してください。ゲームパッドは、つないだあとにどれかボタンを1回押すと使えるようになります。</dd>
+
+      <dt>練習で、スティックを倒してもロボットが動かない</dt>
+      <dd>対戦とスラロームは「3、2、1」が終わるまで動けません。自作のパネルで動かないときは、走るための部品（左右と前後の両方に動くスティック、または縦のスティック2本）があるか確かめてください。</dd>
+
       <dt>動きが逆（前に倒すと後ろに進む、など）</dt>
-      <dd>「編集する」で、その部品に <code>"invertY": true</code>（左右なら <code>"invertX": true</code>、スライダーなら <code>"invert": true</code>）を足します。</dd>
+      <dd>そのロボットだけ逆なら、<a href="#tune">機体ごとの調整</a>で「反転」を入れます。どのロボットでも逆になるパネルなら、「編集する」でその部品に <code>"invertY": true</code>（左右なら <code>"invertX": true</code>、スライダーなら <code>"invert": true</code>）を足します。</dd>
 
       <dt>指を離しても少し動く</dt>
       <dd>
-        まんなかの値がロボット側の想定と合っていないかもしれません。<code>min</code> と <code>max</code> の中間が、ロボット側の「止まる値」になるようにします
+        <a href="#tune">機体ごとの調整</a>の「トリム」で、止まるところへずらせます。どのロボットでも動くなら、まんなかの値がロボット側の想定と合っていないかもしれません。<code>min</code> と <code>max</code> の中間が、ロボット側の「止まる値」になるようにします
         （128で止まるロボットなら <code>"min": 2, "max": 254</code>）。
       </dd>
 

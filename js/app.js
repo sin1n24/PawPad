@@ -1,6 +1,10 @@
 import { PadLink } from './ble.js';
 import { toHex } from './protocol.js';
-import { createWidget } from './widgets.js';
+import { createWidget, channelRanges, buzz } from './widgets.js';
+import { InputHub } from './inputs.js';
+import { Recorder, formatTime } from './recorder.js';
+import { loadTuning, saveTuning, makeTransform, TRIM_LIMIT, LOCAL_ROBOT } from './robots.js';
+import { Simulator } from './sim/index.js';
 import {
   PRESETS,
   DEFAULT_PRESET,
@@ -16,32 +20,76 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const link = new PadLink();
+const recorder = new Recorder();
+const sim = new Simulator({
+  canvas: $('simCanvas'),
+  hud: $('simHud'),
+  banner: $('simBanner'),
+  notify: (bytes) => link.injectRx(bytes),
+});
 
 const current = { panel: null, presetId: null, widgets: [] };
+const raw = new Map(); // ch -> 調整をかける前の値
+let tuning = {};
+let transform = (ch, v) => v;
 let wakeLock = null;
 let toastTimer = null;
 
+const inputs = new InputHub({
+  onActivity: stopReplay,
+  onPad: (connected, id) => toast(connected ? `ゲームパッドをつなぎました：${id.split('(')[0].trim()}` : 'ゲームパッドが外れました'),
+});
+inputs.enabled = () => !document.querySelector('dialog[open]');
+
+// ───────── 出力の通り道 ─────────
+/** 部品 → 記録 → 機体ごとの調整 → 送信キュー */
+function output(ch, value) {
+  raw.set(ch, value);
+  recorder.capture(ch, value);
+  link.set(ch, transform(ch, value));
+}
+
+function robotName() {
+  return link.state === 'connected' && link.name ? link.name : LOCAL_ROBOT;
+}
+
+/** 機体が変わった・調整を変えたときに、変換を作り直して全チャンネルへ反映する */
+function refreshTuning() {
+  tuning = loadTuning(robotName());
+  transform = makeTransform(current.panel, tuning);
+  for (const [ch, value] of raw) link.set(ch, transform(ch, value));
+}
+
 // ───────── パネル表示 ─────────
 function showPanel(panel, presetId = null) {
+  recorder.stop();
   current.panel = panel;
   current.presetId = presetId;
   link.queue.clear();
+  raw.clear();
+  tuning = loadTuning(robotName());
+  transform = makeTransform(panel, tuning);
 
   const root = $('panel');
   root.replaceChildren();
   root.style.setProperty('--cols', panel.cols ?? 12);
   root.style.setProperty('--rows', panel.rows ?? 6);
   current.widgets = (panel.widgets ?? []).map((cfg) => {
-    const widget = createWidget(cfg, (ch, v) => link.set(ch, v));
+    const widget = createWidget(cfg, output, { onUserInput: stopReplay });
     widget.el.style.gridColumn = `${cfg.x + 1} / span ${cfg.w}`;
     widget.el.style.gridRow = `${cfg.y + 1} / span ${cfg.h}`;
+    // 練習中に部品を左右の端へ寄せるための目印
+    const middle = (cfg.x + cfg.w / 2) / (panel.cols ?? 12);
+    widget.el.classList.add(middle > 0.58 ? 'at-right' : middle < 0.42 ? 'at-left' : 'at-center');
     root.append(widget.el);
     return widget;
   });
+  inputs.bind(current.widgets);
 
   $('panelName').textContent = panel.name || 'PawPad';
   document.title = `${panel.name || 'パネル'} — PawPad`;
   saveLast({ presetId, panel: presetId ? null : panel });
+  if (link.state === 'sim') openSimView();
 }
 
 function neutralAll() {
@@ -55,21 +103,29 @@ const STATUS_TEXT = {
   connecting: '接続中…',
   connected: '接続中',
   reconnecting: '再接続中…',
-  demo: 'デモ',
+  sim: '練習中',
 };
 
 function renderState({ state, name }) {
   const status = $('status');
   status.dataset.state = state;
   status.textContent = state === 'connected' && name ? name : STATUS_TEXT[state];
-  $('btnConnect').textContent = state === 'idle' || state === 'demo' ? '接続' : '切断';
-  $('btnConnect').classList.toggle('primary', state === 'idle' || state === 'demo');
-  if (state === 'connected') requestWakeLock();
-  else releaseWakeLock();
+  const open = state === 'idle' || state === 'sim';
+  $('btnConnect').textContent = open ? '接続' : '切断';
+  $('btnConnect').classList.toggle('primary', open);
+  $('btnSim').setAttribute('aria-pressed', String(state === 'sim'));
+  $('btnSim').hidden = !open;
+  if (state !== 'sim' && sim.running) closeSimView();
+  if (state === 'connected') {
+    requestWakeLock();
+    buzz([15, 40, 15]);
+  } else releaseWakeLock();
+  refreshTuning();
 }
 
 async function onConnectClick() {
-  if (link.state !== 'idle' && link.state !== 'demo') {
+  if (link.state !== 'idle' && link.state !== 'sim') {
+    recorder.stop();
     neutralAll();
     // 中立値が送り出されるのを少し待ってから切る
     await new Promise((r) => setTimeout(r, 180));
@@ -112,6 +168,31 @@ function releaseWakeLock() {
   wakeLock = null;
 }
 
+// ───────── シミュレーター ─────────
+async function toggleSim() {
+  if (link.state === 'sim') {
+    recorder.stop();
+    await link.disconnect();
+    return;
+  }
+  $('notice').hidden = true;
+  await link.startSim((bytes) => sim.receive(bytes));
+  openSimView();
+}
+
+function openSimView() {
+  const kind = sim.start(current.panel);
+  document.body.classList.toggle('sim-drive', kind === 'drive');
+  document.body.classList.toggle('sim-bench', kind === 'bench');
+  $('simHud').hidden = false;
+}
+
+function closeSimView() {
+  sim.stop();
+  document.body.classList.remove('sim-drive', 'sim-bench');
+  $('simHud').hidden = true;
+}
+
 // ───────── 非対応ブラウザの案内 ─────────
 function showNotice() {
   const ua = navigator.userAgent;
@@ -120,14 +201,14 @@ function showNotice() {
   const noticeLink = $('noticeLink');
   if (isApple) {
     body.textContent =
-      'iPhone・iPad のブラウザはBluetooth接続に対応していません。同じ機体を操縦できる本家アプリ「UGOKU Pad」をお使いください。';
+      'iPhone・iPad のブラウザはBluetooth接続に対応していません。ロボットを動かすには本家アプリ「UGOKU Pad」をお使いください。シミュレーターでの練習は、このままできます。';
     noticeLink.textContent = 'UGOKU Pad を開く（App Store）';
     noticeLink.href = 'https://apps.apple.com/jp/app/ugoku-pad/id6739496098';
     noticeLink.hidden = false;
   } else if (!window.isSecureContext) {
     body.textContent = 'Bluetooth接続は https:// のページでだけ使えます。';
   } else {
-    body.textContent = 'Android または パソコンの Chrome / Edge で開いてください。';
+    body.textContent = 'ロボットにつなぐには、Android または パソコンの Chrome / Edge で開いてください。シミュレーターでの練習は、このままできます。';
   }
   $('notice').hidden = false;
 }
@@ -177,12 +258,10 @@ function pickPanel(panel, presetId) {
 
 // ───────── 共有 ─────────
 function renderShare() {
-  const url = shareUrl(location.href, {
-    presetId: current.presetId,
-    panel: current.panel,
-    name: $('inShareName').value.trim(),
-  });
+  const source = { presetId: current.presetId, panel: current.panel };
+  const url = shareUrl(location.href, { ...source, name: $('inShareName').value.trim() });
   $('outShareUrl').value = url;
+  $('lnkSheet').href = `sheet.html${shareUrl('', { ...source, name: '' })}`;
   const box = $('qr');
   try {
     const qr = window.qrcode(0, 'M');
@@ -220,6 +299,124 @@ function readEditor() {
   }
   errorBox.hidden = true;
   return panel;
+}
+
+// ───────── 記録と再生 ─────────
+function stopReplay() {
+  if (recorder.state !== 'playing') return;
+  recorder.stop();
+  neutralAll();
+}
+
+function replayApply(ch, value) {
+  raw.set(ch, value);
+  for (const w of current.widgets) w.reflect(ch, value);
+  link.set(ch, transform(ch, value));
+}
+
+function renderRecorder() {
+  const { state } = recorder;
+  $('btnRec').textContent = state === 'recording' ? '■ 止める' : '● 記録';
+  $('btnRec').classList.toggle('on', state === 'recording');
+  $('btnRec').disabled = state === 'playing';
+  $('btnPlay').textContent = state === 'playing' ? '■ 止める' : '▶ 再生';
+  $('btnPlay').classList.toggle('on', state === 'playing');
+  $('btnPlay').disabled = state === 'recording' || !recorder.hasData;
+  $('btnRecSave').disabled = state !== 'idle' || !recorder.hasData;
+  $('btnRecLoad').disabled = state !== 'idle';
+  const total = formatTime(recorder.duration);
+  $('recTime').textContent =
+    state === 'recording'
+      ? formatTime(recorder.position)
+      : state === 'playing'
+        ? `${formatTime(Math.min(recorder.position, recorder.duration))} / ${total}`
+        : recorder.hasData
+          ? total
+          : '0:00.0';
+}
+
+function saveRecording() {
+  const blob = new Blob([JSON.stringify(recorder.toJSON(current.panel.name))], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pawpad-${(current.panel.name || 'panel').replace(/[\\/:*?"<>|\s]+/g, '_')}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function loadRecording(file) {
+  try {
+    recorder.load(JSON.parse(await file.text()));
+    toast(`記録を読み込みました（${formatTime(recorder.duration)}）`);
+  } catch (err) {
+    toast(err instanceof SyntaxError ? 'ファイルを読めませんでした' : err.message);
+  }
+}
+
+// ───────── 機体ごとの調整 ─────────
+function renderTune() {
+  const name = robotName();
+  $('tuneRobot').textContent = name;
+  const rows = $('tuneRows');
+  rows.replaceChildren();
+  const commit = () => {
+    saveTuning(name, tuning);
+    refreshTuning();
+  };
+  for (const range of channelRanges(current.panel)) {
+    const t = () => (tuning[range.ch] ??= { invert: false, trim: 0 });
+    const row = document.createElement('div');
+    row.className = 'tune-row';
+
+    const title = document.createElement('div');
+    title.className = 'tune-name';
+    title.textContent = range.label;
+    const ch = document.createElement('small');
+    ch.textContent = `ch${range.ch}`;
+    title.append(ch);
+
+    const inv = document.createElement('label');
+    inv.className = 'check';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!tuning[range.ch]?.invert;
+    box.addEventListener('change', () => {
+      t().invert = box.checked;
+      commit();
+    });
+    const invText = document.createElement('span');
+    invText.textContent = '反転';
+    inv.append(box, invText);
+    row.append(title, inv);
+
+    if (range.kind === 'axis') {
+      const trim = document.createElement('div');
+      trim.className = 'tune-trim';
+      const value = document.createElement('output');
+      const paint = () => {
+        const v = tuning[range.ch]?.trim ?? 0;
+        value.textContent = `トリム ${v > 0 ? '+' : ''}${v}`;
+      };
+      const step = (d, text, labelText) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'adj-btn small';
+        b.textContent = text;
+        b.setAttribute('aria-label', `${range.label}のトリムを${labelText}`);
+        b.addEventListener('click', () => {
+          t().trim = Math.max(-TRIM_LIMIT, Math.min(TRIM_LIMIT, (tuning[range.ch].trim ?? 0) + d));
+          paint();
+          commit();
+        });
+        return b;
+      };
+      trim.append(step(-1, '−', '減らす'), value, step(1, '＋', '増やす'));
+      paint();
+      row.append(trim);
+    }
+    rows.append(row);
+  }
+  if (!rows.children.length) rows.textContent = 'このパネルには調整できる部品がありません。';
 }
 
 // ───────── 通信ログ ─────────
@@ -265,7 +462,10 @@ function start() {
   showPanel(initial.panel, initial.presetId);
   $('inPrefix').value = nameFromUrl || initial.panel.prefix || '';
   renderState({ state: 'idle', name: '' });
+  renderRecorder();
   if (!PadLink.supported) showNotice();
+  // マウスのある端末（パソコン）では、最初からキーの割り当てを見せる
+  inputs.setHints(window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 
   link.addEventListener('state', (e) => renderState(e.detail));
   link.addEventListener('error', (e) => toast(e.detail.message));
@@ -273,16 +473,18 @@ function start() {
   link.addEventListener('value', (e) => {
     for (const w of current.widgets) w.onValue?.(e.detail.ch, e.detail.value);
   });
+  recorder.addEventListener('change', renderRecorder);
 
   $('btnConnect').addEventListener('click', onConnectClick);
-  $('btnDemo').addEventListener('click', () => {
-    link.startDemo();
-    $('notice').hidden = true;
-  });
+  $('btnSim').addEventListener('click', toggleSim);
+  $('btnNoticeSim').addEventListener('click', toggleSim);
+  $('btnNoticeClose').addEventListener('click', () => ($('notice').hidden = true));
   $('btnMenu').addEventListener('click', () => {
     renderPanelList();
     $('dlgMenu').showModal();
   });
+
+  // 共有
   $('btnShare').addEventListener('click', () => {
     $('inShareName').value = '';
     renderShare();
@@ -298,6 +500,8 @@ function start() {
       toast('コピーできませんでした。URLを選択したので手動でコピーしてください');
     }
   });
+
+  // 編集
   $('btnEdit').addEventListener('click', openEditor);
   $('btnApplyPanel').addEventListener('click', () => {
     const panel = readEditor();
@@ -325,6 +529,63 @@ function start() {
     $('dlgEdit').close();
     $('dlgMenu').close();
   });
+
+  // 記録と再生
+  $('btnRecorder').addEventListener('click', () => {
+    $('recBar').hidden = false;
+    $('dlgMenu').close();
+  });
+  $('btnRecClose').addEventListener('click', () => {
+    stopReplay();
+    recorder.stop();
+    $('recBar').hidden = true;
+  });
+  $('btnRec').addEventListener('click', () => {
+    if (recorder.state === 'recording') recorder.stop();
+    else recorder.startRecording([...raw]);
+  });
+  $('btnPlay').addEventListener('click', () => {
+    if (recorder.state === 'playing') stopReplay();
+    else recorder.play(replayApply, neutralAll);
+  });
+  $('btnLoop').addEventListener('click', () => {
+    recorder.loop = !recorder.loop;
+    $('btnLoop').setAttribute('aria-pressed', String(recorder.loop));
+  });
+  $('btnRecSave').addEventListener('click', saveRecording);
+  $('btnRecLoad').addEventListener('click', () => $('inRecFile').click());
+  $('inRecFile').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) loadRecording(file);
+    e.target.value = '';
+  });
+
+  // 機体ごとの調整
+  $('btnTune').addEventListener('click', () => {
+    renderTune();
+    $('dlgMenu').close();
+    $('dlgTune').showModal();
+  });
+  $('btnTuneReset').addEventListener('click', () => {
+    tuning = {};
+    saveTuning(robotName(), tuning);
+    refreshTuning();
+    renderTune();
+  });
+
+  // 傾き
+  $('btnTilt').addEventListener('click', async () => {
+    const want = $('btnTilt').getAttribute('aria-pressed') !== 'true';
+    try {
+      const on = await inputs.setTilt(want);
+      $('btnTilt').setAttribute('aria-pressed', String(on));
+      $('dlgMenu').close();
+      toast(on ? 'スティックに触れている間、端末の傾きで操縦できます' : '傾きでの操縦を切りました');
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+
   $('btnFullscreen').addEventListener('click', async () => {
     $('dlgMenu').close();
     try {
@@ -345,8 +606,10 @@ function start() {
 
   // 画面が裏に回る・閉じるときは必ず中立値を送る（機体側は無通信を検知できないため）
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') neutralAll();
-    else if (link.state === 'connected') requestWakeLock();
+    if (document.visibilityState === 'hidden') {
+      recorder.stop();
+      neutralAll();
+    } else if (link.state === 'connected') requestWakeLock();
   });
   window.addEventListener('pagehide', neutralAll);
   window.addEventListener('hashchange', () => location.reload());
@@ -357,3 +620,6 @@ function start() {
 }
 
 start();
+
+// 動作確認用の窓口（開発者ツールや自動テストから中を見るため）
+window.pawpad = { link, sim, recorder, inputs };

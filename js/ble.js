@@ -11,7 +11,7 @@ const RECONNECT_DELAYS_MS = [300, 1000, 2000, 4000];
 
 /**
  * イベント:
- *  - state  : detail = { state, name }  state は idle / connecting / connected / reconnecting / demo
+ *  - state  : detail = { state, name }  state は idle / connecting / connected / reconnecting / sim
  *  - value  : detail = { ch, value }    機体から届いた値
  *  - packet : detail = { dir: 'tx'|'rx', bytes }
  *  - error  : detail = { message }
@@ -26,6 +26,7 @@ export class PadLink extends EventTarget {
     this.characteristic = null;
     this.busy = false;
     this.userClosed = false;
+    this.simSink = null;
     this.timer = setInterval(() => this.tick(), SEND_INTERVAL_MS);
     this.onNotify = (e) => this.handleNotify(e);
     this.onGattDisconnected = () => this.handleDisconnect();
@@ -40,7 +41,7 @@ export class PadLink extends EventTarget {
   }
 
   get active() {
-    return this.state === 'connected' || this.state === 'demo';
+    return this.state === 'connected' || this.state === 'sim';
   }
 
   setState(state) {
@@ -51,8 +52,6 @@ export class PadLink extends EventTarget {
   /** 機体を選んで接続する。ユーザー操作（タップ）の中から呼ぶこと */
   async connect({ namePrefix = '', showAll = false } = {}) {
     if (!PadLink.supported) throw new Error('このブラウザはWeb Bluetoothに対応していません');
-    await this.disconnect();
-
     let options;
     if (showAll) {
       options = { acceptAllDevices: true, optionalServices: [SERVICE_UUID] };
@@ -62,7 +61,9 @@ export class PadLink extends EventTarget {
       options = { filters: [filter] };
     }
 
+    // 先に機体を選んでもらう（選択をやめた場合は、今の接続や練習をそのまま続ける）
     const device = await navigator.bluetooth.requestDevice(options);
+    await this.disconnect();
     this.device = device;
     this.userClosed = false;
     device.addEventListener('gattserverdisconnected', this.onGattDisconnected);
@@ -91,17 +92,30 @@ export class PadLink extends EventTarget {
     this.setState('connected');
   }
 
-  /** デモ（機体なし）。送信パケットはログにだけ流れる */
-  startDemo() {
-    this.teardown();
+  /**
+   * シミュレーター（機体なし）。送信パケットは実機のかわりに sink(bytes) へ渡る。
+   * パケットの組み立てと50ms周期は実機とまったく同じ道を通る。
+   */
+  async startSim(sink) {
+    await this.disconnect();
+    this.simSink = sink;
     this.queue.resendAll();
-    this.setState('demo');
+    this.setState('sim');
+  }
+
+  /** 仮想ロボットからの通知を、実機の Notify と同じ経路で受ける */
+  injectRx(bytes) {
+    this.dispatchEvent(new CustomEvent('packet', { detail: { dir: 'rx', bytes } }));
+    for (const [ch, value] of this.parser.push(bytes)) {
+      this.dispatchEvent(new CustomEvent('value', { detail: { ch, value } }));
+    }
   }
 
   async disconnect() {
     this.userClosed = true;
     const device = this.device;
     this.teardown();
+    this.simSink = null;
     if (device?.gatt?.connected) device.gatt.disconnect();
     if (this.state !== 'idle') this.setState('idle');
   }
@@ -163,6 +177,10 @@ export class PadLink extends EventTarget {
     const packet = this.queue.nextPacket();
     if (!packet) return;
     this.dispatchEvent(new CustomEvent('packet', { detail: { dir: 'tx', bytes: packet } }));
+    if (this.state === 'sim') {
+      this.simSink?.(packet);
+      return;
+    }
     if (this.state !== 'connected' || !this.characteristic) return;
     this.busy = true;
     const ch = this.characteristic;

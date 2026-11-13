@@ -1,4 +1,10 @@
-// 操作ウィジェット。各ウィジェットは { el, neutral(), sync(), onValue(ch, v) } を返す
+// 操作ウィジェット。
+// 画面のタッチのほか、ゲームパッド・キーボード・傾き・再生からも同じ口で動かせる。
+//   共通: el / cfg / type / neutral() / sync() / reflect(ch, v) / setHint(text)
+//   joystick: setAxes(x, y)（-1〜1）, held, tiltMode
+//   slider  : setAxis(a)（-1〜1, 戻りあり）, nudge(d)（戻りなし）
+//   button  : setPressed(bool)     toggle: flip()     adjuster: bump(±1)
+//   monitor : onValue(ch, v)
 import { clampValue } from './protocol.js';
 
 const PAW_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
@@ -9,9 +15,19 @@ const PAW_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
   <ellipse cx="79" cy="42" rx="9" ry="12" transform="rotate(18 79 42)"/>
 </svg>`;
 
-const num = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : fallback);
+const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const clamp01 = (r) => Math.min(1, Math.max(0, r));
+const clampAxis = (a) => Math.min(1, Math.max(-1, a));
 const hasCh = (ch) => Number.isInteger(ch) && ch >= 0 && ch <= 254;
+
+/** 押した手ごたえ（対応端末のみ。Androidなど） */
+export function buzz(ms = 12) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* 非対応 */
+  }
+}
 
 function el(tag, className, html) {
   const node = document.createElement(tag);
@@ -24,11 +40,21 @@ function shell(cfg, type) {
   const root = el('section', `widget w-${type}`);
   if (cfg.color) root.style.setProperty('--accent', cfg.color);
   const label = el('div', 'w-label');
-  label.textContent = cfg.label ?? '';
+  const text = el('span', 'w-label-text');
+  text.textContent = cfg.label ?? '';
+  const hint = el('kbd', 'w-hint');
+  hint.hidden = true;
   const readout = el('span', 'w-readout');
-  label.append(readout);
+  label.append(text, hint, readout);
   root.append(label);
-  return { root, readout };
+  return {
+    root,
+    readout,
+    setHint: (t) => {
+      hint.textContent = t ?? '';
+      hint.hidden = !t;
+    },
+  };
 }
 
 /** 指1本ぶんのドラッグを追う。複数ウィジェットの同時操作に対応 */
@@ -60,7 +86,6 @@ function trackDrag(target, { start, move, end }) {
   target.addEventListener('pointercancel', finish);
   target.addEventListener('lostpointercapture', finish);
   target.addEventListener('contextmenu', (e) => e.preventDefault());
-  return { cancel: () => (pointerId = null) };
 }
 
 function rateToValue(rate, min, max, invert) {
@@ -68,9 +93,15 @@ function rateToValue(rate, min, max, invert) {
   return clampValue(min + r * (max - min));
 }
 
+function valueToRate(value, min, max, invert) {
+  if (max === min) return 0;
+  const r = clamp01((value - min) / (max - min));
+  return invert ? 1 - r : r;
+}
+
 // ───────── ジョイスティック ─────────
-function joystick(cfg, out) {
-  const { root, readout } = shell(cfg, 'joystick');
+function joystick(cfg, out, hooks) {
+  const { root, readout, setHint } = shell(cfg, 'joystick');
   const chX = cfg.chX;
   const chY = cfg.chY;
   const min = num(cfg.min, 0);
@@ -90,23 +121,58 @@ function joystick(cfg, out) {
   if (hasCh(chX) && !hasCh(chY)) root.classList.add('axis-x');
   if (hasCh(chY) && !hasCh(chX)) root.classList.add('axis-y');
 
-  const emit = () => {
+  const paint = () => {
     const vx = rateToValue(rx, min, max, cfg.invertX);
     const vy = rateToValue(ry, min, max, cfg.invertY);
-    if (hasCh(chX)) out(chX, vx);
-    if (hasCh(chY)) out(chY, vy);
     knob.style.setProperty('--kx', (rx - 0.5) * 2);
     knob.style.setProperty('--ky', (ry - 0.5) * 2);
     readout.textContent = [hasCh(chX) ? vx : null, hasCh(chY) ? vy : null].filter((v) => v !== null).join(' , ');
+    return [vx, vy];
+  };
+  const emit = () => {
+    const [vx, vy] = paint();
+    if (hasCh(chX)) out(chX, vx);
+    if (hasCh(chY)) out(chY, vy);
+  };
+
+  const api = {
+    el: root,
+    held: false,
+    tiltMode: false,
+    hasX: hasCh(chX),
+    hasY: hasCh(chY),
+    sync: emit,
+    setHint,
+    neutral: () => {
+      if (!spring) return;
+      rx = 0.5;
+      ry = 0.5;
+      emit();
+    },
+    /** x, y は -1〜1（右・上が正）。null の軸は変えない */
+    setAxes: (x, y) => {
+      if (x !== null && hasCh(chX)) rx = 0.5 + clampAxis(x) / 2;
+      if (y !== null && hasCh(chY)) ry = 0.5 + clampAxis(y) / 2;
+      emit();
+    },
+    reflect: (ch, v) => {
+      if (ch === chX) rx = valueToRate(v, min, max, cfg.invertX);
+      else if (ch === chY) ry = valueToRate(v, min, max, cfg.invertY);
+      else return;
+      paint();
+    },
   };
 
   trackDrag(area, {
     start: () => {
       startRx = rx;
       startRy = ry;
+      api.held = true;
       root.classList.add('active');
+      hooks.onUserInput?.();
     },
     move: (dx, dy) => {
+      if (api.tiltMode) return; // 傾き操作中は「触れている間だけ有効」のスイッチ役
       // ノブの移動量と指の移動量を1:1に合わせる（ノブの可動域 = 台座の28%）
       const travel = Math.max(1, base.getBoundingClientRect().width * 0.28);
       if (hasCh(chX)) rx = clamp01(startRx + dx / (2 * travel));
@@ -114,6 +180,7 @@ function joystick(cfg, out) {
       emit();
     },
     end: () => {
+      api.held = false;
       root.classList.remove('active');
       if (spring) {
         rx = 0.5;
@@ -124,21 +191,12 @@ function joystick(cfg, out) {
   });
 
   emit();
-  return {
-    el: root,
-    sync: emit,
-    neutral: () => {
-      if (!spring) return;
-      rx = 0.5;
-      ry = 0.5;
-      emit();
-    },
-  };
+  return api;
 }
 
 // ───────── スライダー ─────────
-function slider(cfg, out) {
-  const { root, readout } = shell(cfg, 'slider');
+function slider(cfg, out, hooks) {
+  const { root, readout, setHint } = shell(cfg, 'slider');
   const min = num(cfg.min, 0);
   const max = num(cfg.max, 254);
   const init = num(cfg.init, cfg.spring ? (min + max) / 2 : min);
@@ -154,17 +212,19 @@ function slider(cfg, out) {
   track.append(fill, thumb);
   root.append(track);
 
-  const emit = () => {
+  const paint = () => {
     const v = rateToValue(rate, min, max, cfg.invert);
-    out(cfg.ch, v);
     track.style.setProperty('--r', rate);
     readout.textContent = v;
+    return v;
   };
+  const emit = () => out(cfg.ch, paint());
 
   trackDrag(track, {
     start: () => {
       startRate = rate;
       root.classList.add('active');
+      hooks.onUserInput?.();
     },
     move: (dx, dy) => {
       const rect = track.getBoundingClientRect();
@@ -184,70 +244,128 @@ function slider(cfg, out) {
   emit();
   return {
     el: root,
+    spring: !!cfg.spring,
+    vertical,
     sync: emit,
+    setHint,
     neutral: () => {
       if (!cfg.spring) return;
       rate = initRate;
       emit();
     },
+    /** 戻りスライダー用: a は -1〜1。0 が初期位置 */
+    setAxis: (a) => {
+      const c = clampAxis(a);
+      rate = c >= 0 ? initRate + c * (1 - initRate) : initRate + c * initRate;
+      emit();
+    },
+    /** その場に残るスライダー用: d だけ動かす */
+    nudge: (d) => {
+      rate = clamp01(rate + d);
+      emit();
+    },
+    reflect: (ch, v) => {
+      if (ch !== cfg.ch) return;
+      rate = valueToRate(v, min, max, cfg.invert);
+      paint();
+    },
   };
 }
 
 // ───────── ボタン（押している間だけON） ─────────
-function button(cfg, out) {
-  const { root } = shell(cfg, 'button');
+function button(cfg, out, hooks) {
+  const { root, setHint } = shell(cfg, 'button');
   const on = num(cfg.on, 1);
   const off = num(cfg.off, 0);
+  let pressed = false;
   const face = el('button', 'btn-face');
   face.type = 'button';
+  face.tabIndex = -1; // キーボード操作は割り当てキーで行う（Spaceの二重入力を避ける）
   face.textContent = cfg.text ?? cfg.label ?? '';
-  root.querySelector('.w-label').hidden = !cfg.text;
+  root.querySelector('.w-label-text').hidden = !cfg.text;
   root.append(face);
 
-  const set = (pressed) => {
-    root.classList.toggle('active', pressed);
+  const paint = () => root.classList.toggle('active', pressed);
+  const set = (p) => {
+    if (p && !pressed) buzz();
+    pressed = p;
+    paint();
     out(cfg.ch, pressed ? on : off);
   };
-  trackDrag(face, { start: () => set(true), end: () => set(false) });
-  face.addEventListener('keydown', (e) => {
-    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) set(true);
-  });
-  face.addEventListener('keyup', (e) => {
-    if (e.key === ' ' || e.key === 'Enter') set(false);
+  trackDrag(face, {
+    start: () => {
+      hooks.onUserInput?.();
+      set(true);
+    },
+    end: () => set(false),
   });
 
   set(false);
-  return { el: root, sync: () => out(cfg.ch, root.classList.contains('active') ? on : off), neutral: () => set(false) };
+  return {
+    el: root,
+    setHint,
+    sync: () => out(cfg.ch, pressed ? on : off),
+    neutral: () => set(false),
+    setPressed: (p) => {
+      if (p !== pressed) set(p);
+    },
+    reflect: (ch, v) => {
+      if (ch !== cfg.ch) return;
+      pressed = v === on;
+      paint();
+    },
+  };
 }
 
 // ───────── トグルスイッチ ─────────
-function toggle(cfg, out) {
-  const { root } = shell(cfg, 'toggle');
+function toggle(cfg, out, hooks) {
+  const { root, setHint } = shell(cfg, 'toggle');
   const on = num(cfg.on, 1);
   const off = num(cfg.off, 0);
   let state = !!cfg.init;
   const face = el('button', 'tg-face', '<span class="tg-knob"></span>');
   face.type = 'button';
+  face.tabIndex = -1;
   face.setAttribute('role', 'switch');
+  face.setAttribute('aria-label', cfg.label ?? 'スイッチ');
   root.append(face);
 
-  const emit = () => {
+  const paint = () => {
     face.setAttribute('aria-checked', String(state));
     root.classList.toggle('active', state);
+  };
+  const emit = () => {
+    paint();
     out(cfg.ch, state ? on : off);
   };
-  face.addEventListener('click', () => {
+  const flip = () => {
     state = !state;
+    buzz();
     emit();
+  };
+  face.addEventListener('click', () => {
+    hooks.onUserInput?.();
+    flip();
   });
 
   emit();
-  return { el: root, sync: emit, neutral: () => {} };
+  return {
+    el: root,
+    setHint,
+    sync: emit,
+    neutral: () => {},
+    flip,
+    reflect: (ch, v) => {
+      if (ch !== cfg.ch) return;
+      state = v === on;
+      paint();
+    },
+  };
 }
 
 // ───────── アジャスタ（＋／−で刻む。トリム調整向け） ─────────
-function adjuster(cfg, out) {
-  const { root } = shell(cfg, 'adjuster');
+function adjuster(cfg, out, hooks) {
+  const { root, setHint } = shell(cfg, 'adjuster');
   const min = num(cfg.min, 0);
   const max = num(cfg.max, 254);
   const step = num(cfg.step, 1);
@@ -258,27 +376,49 @@ function adjuster(cfg, out) {
   const display = el('output', 'adj-value');
   const plus = el('button', 'adj-btn', '＋');
   minus.type = plus.type = 'button';
+  minus.tabIndex = plus.tabIndex = -1;
+  minus.setAttribute('aria-label', '減らす');
+  plus.setAttribute('aria-label', '増やす');
   row.append(minus, display, plus);
   root.append(row);
 
+  const paint = () => (display.textContent = value);
   const emit = () => {
-    display.textContent = value;
+    paint();
     out(cfg.ch, value);
   };
-  const bump = (d) => {
-    value = Math.min(max, Math.max(min, value + d));
+  const bump = (dir) => {
+    value = Math.min(max, Math.max(min, value + dir * step));
+    buzz(8);
     emit();
   };
-  minus.addEventListener('click', () => bump(-step));
-  plus.addEventListener('click', () => bump(step));
+  minus.addEventListener('click', () => {
+    hooks.onUserInput?.();
+    bump(-1);
+  });
+  plus.addEventListener('click', () => {
+    hooks.onUserInput?.();
+    bump(1);
+  });
 
   emit();
-  return { el: root, sync: emit, neutral: () => {} };
+  return {
+    el: root,
+    setHint,
+    sync: emit,
+    neutral: () => {},
+    bump,
+    reflect: (ch, v) => {
+      if (ch !== cfg.ch) return;
+      value = v;
+      paint();
+    },
+  };
 }
 
 // ───────── モニター（機体から届いた値と推移） ─────────
 function monitor(cfg) {
-  const { root } = shell(cfg, 'monitor');
+  const { root, setHint } = shell(cfg, 'monitor');
   const min = num(cfg.min, 0);
   const max = num(cfg.max, 100);
   const history = [];
@@ -315,8 +455,10 @@ function monitor(cfg) {
 
   return {
     el: root,
+    setHint,
     sync: () => {},
     neutral: () => {},
+    reflect: () => {},
     onValue: (ch, v) => {
       if (ch !== cfg.ch) return;
       value.querySelector('.mon-num').textContent = v;
@@ -331,33 +473,56 @@ function monitor(cfg) {
 function label(cfg) {
   const root = el('section', 'widget w-text');
   root.textContent = cfg.text ?? cfg.label ?? '';
-  return { el: root, sync: () => {}, neutral: () => {} };
+  return { el: root, sync: () => {}, neutral: () => {}, reflect: () => {}, setHint: () => {} };
 }
 
 const FACTORIES = { joystick, slider, button, toggle, adjuster, monitor, label };
 
 export const WIDGET_TYPES = Object.keys(FACTORIES);
 
-/** 設定からウィジェットを作る。out(ch, value) が送信口 */
-export function createWidget(cfg, out) {
+/**
+ * 設定からウィジェットを作る。
+ * out(ch, value) が送信口。hooks.onUserInput は画面を直接触ったときに呼ばれる。
+ */
+export function createWidget(cfg, out, hooks = {}) {
   const factory = FACTORIES[cfg.type];
   if (!factory) {
     const root = el('section', 'widget w-text w-error');
     root.textContent = `未対応の種類: ${cfg.type}`;
-    return { el: root, sync: () => {}, neutral: () => {} };
+    return { el: root, cfg, type: 'label', sync: () => {}, neutral: () => {}, reflect: () => {}, setHint: () => {} };
   }
   const safeOut = (ch, v) => {
     if (hasCh(ch)) out(ch, v);
   };
-  return factory(cfg, safeOut);
+  const widget = factory(cfg, safeOut, hooks);
+  widget.cfg = cfg;
+  widget.type = cfg.type;
+  return widget;
 }
 
-/** パネルが使う出力チャンネルの一覧（重複検出・表示用） */
+/** パネルが使う出力チャンネルの一覧（重複検出用） */
 export function outputChannels(panel) {
+  return channelRanges(panel).map((c) => c.ch);
+}
+
+/**
+ * 出力チャンネルごとの値の範囲と見出し。
+ * 機体ごとの調整（反転・トリム）とシミュレーターが使う。
+ */
+export function channelRanges(panel) {
   const list = [];
   for (const w of panel.widgets ?? []) {
-    if (w.type === 'monitor' || w.type === 'label') continue;
-    for (const ch of [w.ch, w.chX, w.chY]) if (hasCh(ch)) list.push(ch);
+    const name = w.label ?? w.type;
+    if (w.type === 'joystick') {
+      const lo = num(w.min, 0);
+      const hi = num(w.max, 254);
+      if (hasCh(w.chX)) list.push({ ch: w.chX, lo, hi, label: `${name}（左右）`, kind: 'axis' });
+      if (hasCh(w.chY)) list.push({ ch: w.chY, lo, hi, label: `${name}（前後）`, kind: 'axis' });
+    } else if (w.type === 'slider' || w.type === 'adjuster') {
+      if (hasCh(w.ch)) list.push({ ch: w.ch, lo: num(w.min, 0), hi: num(w.max, 254), label: name, kind: 'axis' });
+    } else if (w.type === 'button' || w.type === 'toggle') {
+      if (hasCh(w.ch)) list.push({ ch: w.ch, lo: num(w.off, 0), hi: num(w.on, 1), label: name, kind: 'switch' });
+    }
   }
   return list;
 }
