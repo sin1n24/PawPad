@@ -1,6 +1,6 @@
 // 会場の電波が悪くても、一度開いた端末では動くようにする。
 // ネットワーク優先・失敗時だけキャッシュ（更新が古いまま残らない）
-const CACHE = 'pawpad-v5';
+const CACHE = 'pawpad-v6';
 const SHELL = [
   './',
   'index.html',
@@ -24,6 +24,10 @@ const SHELL = [
   'style.css',
   'rich.css',
   'icon.svg',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'apple-touch-icon.png',
   'manifest.webmanifest',
   'vendor/qrcode.js',
   'js/app.js',

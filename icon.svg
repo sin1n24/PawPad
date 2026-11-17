@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#15171d"/>
-  <g fill="#ff9a8b" transform="translate(66 62) scale(3.8)">
-    <ellipse cx="50" cy="66" rx="24" ry="19"/>
-    <ellipse cx="21" cy="42" rx="9" ry="12" transform="rotate(-18 21 42)"/>
-    <ellipse cx="40" cy="26" rx="9.5" ry="13" transform="rotate(-6 40 26)"/>
-    <ellipse cx="60" cy="26" rx="9.5" ry="13" transform="rotate(6 60 26)"/>
-    <ellipse cx="79" cy="42" rx="9" ry="12" transform="rotate(18 79 42)"/>
+  <rect width="512" height="512" rx="112" fill="#ff4f7b"/>
+  <g fill="#2b2f36" transform="translate(0 -6)">
+    <ellipse cx="128" cy="222" rx="40" ry="50" transform="rotate(-22 128 222)"/>
+    <ellipse cx="207" cy="138" rx="42" ry="54" transform="rotate(-8 207 138)"/>
+    <ellipse cx="305" cy="138" rx="42" ry="54" transform="rotate(8 305 138)"/>
+    <ellipse cx="384" cy="222" rx="40" ry="50" transform="rotate(22 384 222)"/>
+    <path fill-rule="evenodd" d="M256 226 C322 226 358 280 392 320 C428 362 418 430 358 434 C318 437 293 418 256 418 C219 418 194 437 154 434 C94 430 84 362 120 320 C154 280 190 226 256 226 Z M179 286 L201 286 Q210 286 210 295 L210 319 Q210 324 215 324 L239 324 Q248 324 248 333 L248 355 Q248 364 239 364 L215 364 Q210 364 210 369 L210 393 Q210 402 201 402 L179 402 Q170 402 170 393 L170 369 Q170 364 165 364 L141 364 Q132 364 132 355 L132 333 Q132 324 141 324 L165 324 Q170 324 170 319 L170 295 Q170 286 179 286 Z M289 374 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z M329 326 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z"/>
   </g>
 </svg>
