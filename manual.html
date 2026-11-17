@@ -55,7 +55,7 @@
     /* 表紙 */
     .cover { padding: 44px 0 26px; }
     .cover-mark { display: flex; align-items: center; gap: 12px; }
-    .cover-mark svg { width: 54px; height: 54px; fill: var(--accent); flex: none; }
+    .cover-mark img { width: 54px; height: 54px; flex: none; }
     .cover h1 { margin: 0; font-size: 34px; line-height: 1.2; letter-spacing: 0.02em; }
     .cover h1 small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; font-weight: 600; letter-spacing: 0.12em; }
     .cover p { margin: 18px 0 0; font-size: 17px; }
@@ -153,15 +153,7 @@
 
   <header class="cover">
     <div class="cover-mark">
-      <svg viewBox="76 74 360 360" aria-hidden="true">
-        <g transform="translate(0 -6)">
-          <ellipse cx="128" cy="222" rx="40" ry="50" transform="rotate(-22 128 222)"/>
-          <ellipse cx="207" cy="138" rx="42" ry="54" transform="rotate(-8 207 138)"/>
-          <ellipse cx="305" cy="138" rx="42" ry="54" transform="rotate(8 305 138)"/>
-          <ellipse cx="384" cy="222" rx="40" ry="50" transform="rotate(22 384 222)"/>
-          <path fill-rule="evenodd" d="M256 226 C322 226 358 280 392 320 C428 362 418 430 358 434 C318 437 293 418 256 418 C219 418 194 437 154 434 C94 430 84 362 120 320 C154 280 190 226 256 226 Z M179 286 L201 286 Q210 286 210 295 L210 319 Q210 324 215 324 L239 324 Q248 324 248 333 L248 355 Q248 364 239 364 L215 364 Q210 364 210 369 L210 393 Q210 402 201 402 L179 402 Q170 402 170 393 L170 369 Q170 364 165 364 L141 364 Q132 364 132 355 L132 333 Q132 324 141 324 L165 324 Q170 324 170 319 L170 295 Q170 286 179 286 Z M289 374 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z M329 326 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z"/>
-        </g>
-      </svg>
+      <img src="icon.svg" alt="" width="54" height="54">
       <h1>PawPad<small>取扱説明書</small></h1>
     </div>
     <p>
@@ -291,9 +283,9 @@
     </div>
     <p>部品の右上の小さな数字は、いまロボットに送っている値です。2本の指で、スティックとスライダーを同時に動かせます。</p>
 
-    <h3>見た目を変える（シンプル／リッチ）</h3>
+    <h3>見た目を変える（シンプル／リッチ／シック）</h3>
     <p>
-      左上のパネル名を押してメニューを開き、「見た目」で <strong>シンプル</strong> と <strong>リッチ</strong> を選べます。
+      左上のパネル名を押してメニューを開き、「見た目」で <strong>シンプル</strong>・<strong>リッチ</strong>・<strong>シック</strong> から選べます。
       リッチは、本物の送信機（プロポ）のような見た目です。肉球のつまみ、溝のあるスライダー、押しボタン、液晶のモニターになり、練習の土俵も木の板になります。
     </p>
     <div class="pair">
@@ -306,7 +298,21 @@
         <figcaption>リッチでの練習。勝つと紙吹雪が降る</figcaption>
       </figure>
     </div>
-    <p>どちらを選んだかは端末が覚えます。動きが重いと感じる端末では、シンプルにしてください。</p>
+    <p>
+      シックは、大人向けの落ち着いた見た目です。深い緑の地に、真鍮色の細い線と象牙色の文字。
+      スティックは時計の文字盤のような台座と真鍮のつまみ、練習の土俵は緑の羅紗になります。光や紙吹雪などの演出はありません。
+    </p>
+    <div class="pair">
+      <figure>
+        <img src="manual/12-chic.png" alt="シックの見た目。深い緑の地に、真鍮のつまみのスティック、細い枠のボタン、スイッチ、モニターが並ぶ" width="1440" height="680" loading="lazy">
+        <figcaption>シック：操作のしかたはほかと同じ</figcaption>
+      </figure>
+      <figure>
+        <img src="manual/13-chic-sim.png" alt="シックの見た目での練習。緑の羅紗の土俵の上で、真鍮色と銀色のロボットが向き合っている" width="1440" height="680" loading="lazy">
+        <figcaption>シックでの練習。自分は真鍮色、相手は銀色</figcaption>
+      </figure>
+    </div>
+    <p>どれを選んだかは端末が覚えます。動きが重いと感じる端末では、シンプルにしてください。</p>
     <figure>
       <img src="manual/05-sample.png" alt="スイッチ、モニター、スライダー2本が並んだパネル" width="1440" height="680" loading="lazy">
       <figcaption>スイッチ、モニター、スライダーを並べたパネルの例</figcaption>

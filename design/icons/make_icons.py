@@ -102,6 +102,11 @@ for path, text in files.items():
     path.write_bytes(text.encode("utf-8"))
     print(path.relative_to(ROOT))
 
-# HTMLに埋め込む用（fill は CSS 側で指定する）
-inline = mark("").replace(' fill=""', "")
-(OUT / "_inline-mark.txt").write_bytes(f'viewBox="{MARK_VB}"\n{inline}\n'.encode("utf-8"))
+# 画面の中（上部バー）に埋め込む用。十字キーとボタンの穴は入れない
+# （押せる部品と見間違えるため。穴あきはロゴ＝アイコンだけで使う）。fill は CSS 側で指定する
+toes = "\n".join(
+    f'    <ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" transform="rotate({rot} {cx} {cy})"/>'
+    for cx, cy, rx, ry, rot in TOES)
+plain = f'  <g transform="translate(0 {SHIFT_Y})">\n{toes}\n    <path d="{PALM}"/>\n  </g>'
+(OUT / "_inline-paw.txt").write_bytes(f'viewBox="{MARK_VB}"\n{plain}\n'.encode("utf-8"))
+(OUT / "pawpad-paw-plain.svg").write_bytes(svg(plain.replace("<g ", f'<g fill="{PINK}" ', 1), MARK_VB).encode("utf-8"))

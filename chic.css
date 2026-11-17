@@ -1,0 +1,456 @@
+/*
+ * シックモード: 大人向けの、上質で控えめな見た目。
+ * 深い緑の革に、真鍮の細い線と象牙色の文字。飾りは線と余白だけで、光らせない・揺らさない。
+ * <html data-skin="chic"> のときだけ効く。動きや配置は標準と同じ。
+ */
+:root[data-skin='chic'] {
+  --bg: #0f1411;
+  --surface: #161e19;
+  --surface-2: #1d2721;
+  --line: #2e3a33;
+  --text: #ebe4d6; /* 象牙 */
+  --muted: #9a9f93;
+  --accent: #c8a46a; /* 真鍮 */
+  --accent-ink: #18130a;
+  --brass-hi: #e6cd9c;
+  --brass-lo: #9b7a45;
+  --hair: rgb(235 228 214 / 0.14);
+  --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', 'BIZ UDPMincho', 'Noto Serif JP', serif;
+  --radius: 12px;
+}
+
+[data-skin='chic'] body {
+  background: radial-gradient(130% 90% at 50% 0%, #17201b 0, #0f1411 60%, #0b0f0d 100%);
+  font-family: 'Hiragino Sans', 'BIZ UDPGothic', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif;
+}
+
+/* ───────── 上部バー ───────── */
+/* ロゴの肉球は色を変えず、控えめに薄く */
+[data-skin='chic'] .brand-paw {
+  opacity: 0.45;
+}
+
+[data-skin='chic'] .brand-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+[data-skin='chic'] .brand:hover {
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--accent);
+  border-radius: 0;
+}
+
+[data-skin='chic'] .status {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  letter-spacing: 0.04em;
+}
+
+[data-skin='chic'] .status::before {
+  width: 6px;
+  height: 6px;
+}
+
+[data-skin='chic'] .status[data-state='connected']::before {
+  background: #8fc4a2;
+}
+
+[data-skin='chic'] .btn {
+  border-color: var(--hair);
+  border-radius: 999px;
+  background: none;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='chic'] .btn:hover {
+  background: rgb(235 228 214 / 0.05);
+}
+
+[data-skin='chic'] .btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+[data-skin='chic'] .btn.primary:hover {
+  background: var(--brass-hi);
+}
+
+[data-skin='chic'] .btn.ghost {
+  border-color: transparent;
+}
+
+[data-skin='chic'] .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: none;
+  color: var(--brass-hi);
+}
+
+/* ───────── 部品の面: 細い線で区切るだけ ───────── */
+[data-skin='chic'] .widget {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-skin='chic'] .w-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+[data-skin='chic'] .w-readout {
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  opacity: 1;
+}
+
+[data-skin='chic'] .w-hint {
+  border-color: rgb(200 164 106 / 0.45);
+  color: var(--accent);
+}
+
+/* ───────── スティック: 時計の文字盤のような台座と、真鍮のつまみ ───────── */
+[data-skin='chic'] .joy-base {
+  background: radial-gradient(circle closest-side, #131a16 0 97%, transparent 98%);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+/* 外周の目盛り（上下左右だけ真鍮、ほかは細く） */
+[data-skin='chic'] .joy-base::before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from -1deg, var(--accent) 0 2deg, transparent 2deg 90deg),
+    repeating-conic-gradient(from -0.5deg, rgb(235 228 214 / 0.28) 0 1deg, transparent 1deg 30deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 88%, #000 89% 100%);
+  mask: radial-gradient(circle closest-side, transparent 88%, #000 89% 100%);
+  pointer-events: none;
+}
+
+/* まんなかの細い輪（中立の位置の目安） */
+[data-skin='chic'] .joy-base::after {
+  content: '';
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  pointer-events: none;
+}
+
+[data-skin='chic'] .axis-x .joy-base,
+[data-skin='chic'] .axis-y .joy-base {
+  border-radius: 999px;
+  background: #131a16;
+}
+
+[data-skin='chic'] .axis-x .joy-base::before,
+[data-skin='chic'] .axis-y .joy-base::before {
+  content: none;
+}
+
+[data-skin='chic'] .axis-y .joy-base::after {
+  inset: calc(50% - 0.5px) 22%;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--hair);
+}
+
+[data-skin='chic'] .axis-x .joy-base::after {
+  inset: 22% calc(50% - 0.5px);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--hair);
+}
+
+[data-skin='chic'] .joy-knob {
+  position: relative;
+  z-index: 1;
+  /* 円周方向のヘアライン仕上げの真鍮 */
+  background:
+    radial-gradient(circle closest-side, transparent 0 64%, rgb(24 19 10 / 0.35) 65% 66.5%, transparent 67.5%),
+    conic-gradient(from 30deg, var(--brass-hi), var(--brass-lo) 18%, #dcc08a 34%, #8f6f3c 52%, var(--brass-hi) 68%, var(--brass-lo) 84%, var(--brass-hi));
+  box-shadow:
+    0 6px 14px rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px rgb(255 245 220 / 0.35);
+}
+
+[data-skin='chic'] .joy-knob svg {
+  width: 46%;
+  fill: #2a2112;
+  opacity: 0.6;
+}
+
+[data-skin='chic'] .widget.active .joy-knob,
+[data-skin='chic'] .widget.active .sl-thumb {
+  filter: brightness(1.06);
+}
+
+/* ───────── スライダー: 一本の溝と、真鍮のつまみ ───────── */
+[data-skin='chic'] .sl-track {
+  --thumb: 40px;
+  border-radius: 12px;
+  background: #131a16;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-skin='chic'] .vertical .sl-track::before,
+[data-skin='chic'] .horizontal .sl-track::before {
+  content: '';
+  position: absolute;
+  background: var(--hair);
+  pointer-events: none;
+}
+
+[data-skin='chic'] .vertical .sl-track::before {
+  top: 14px;
+  bottom: 14px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+}
+
+[data-skin='chic'] .horizontal .sl-track::before {
+  left: 14px;
+  right: 14px;
+  top: calc(50% - 0.5px);
+  height: 1px;
+}
+
+[data-skin='chic'] .sl-fill {
+  background: var(--accent);
+  border-radius: 1px;
+}
+
+[data-skin='chic'] .vertical .sl-fill {
+  left: calc(50% - 1px);
+  right: auto;
+  width: 2px;
+  bottom: 14px;
+  height: calc(var(--thumb) / 2 - 14px + var(--r) * (100% - var(--thumb)));
+}
+
+[data-skin='chic'] .horizontal .sl-fill {
+  top: calc(50% - 1px);
+  bottom: auto;
+  height: 2px;
+  left: 14px;
+  width: calc(var(--thumb) / 2 - 14px + var(--r) * (100% - var(--thumb)));
+}
+
+[data-skin='chic'] .sl-thumb {
+  border-radius: 8px;
+  box-shadow:
+    0 4px 10px rgb(0 0 0 / 0.5),
+    inset 0 0 0 1px rgb(255 245 220 / 0.3);
+}
+
+[data-skin='chic'] .vertical .sl-thumb {
+  left: 8px;
+  right: 8px;
+  background:
+    linear-gradient(#2a2112, #2a2112) center / 46% 1px no-repeat,
+    linear-gradient(180deg, var(--brass-hi), var(--accent) 55%, var(--brass-lo));
+}
+
+[data-skin='chic'] .horizontal .sl-thumb {
+  top: 8px;
+  bottom: 8px;
+  background:
+    linear-gradient(#2a2112, #2a2112) center / 1px 46% no-repeat,
+    linear-gradient(90deg, var(--brass-hi), var(--accent) 55%, var(--brass-lo));
+}
+
+/* ───────── ボタン: 細い真鍮の枠。押すと真鍮で満たす ───────── */
+[data-skin='chic'] .btn-face {
+  border-radius: 10px;
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(200 164 106 / 0.55);
+  color: var(--text);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+}
+
+[data-skin='chic'] .w-button.active .btn-face {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+  transform: none;
+}
+
+/* ───────── スイッチ ───────── */
+[data-skin='chic'] .tg-face {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-skin='chic'] .tg-knob {
+  background: #59615a;
+}
+
+[data-skin='chic'] .w-toggle.active .tg-face {
+  background: rgb(200 164 106 / 0.14);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+[data-skin='chic'] .w-toggle.active .tg-knob {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass-lo));
+}
+
+/* ───────── ＋／− ･ 数字 ───────── */
+[data-skin='chic'] .adj-btn {
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-weight: 400;
+}
+
+[data-skin='chic'] .adj-btn:active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+[data-skin='chic'] .adj-value,
+[data-skin='chic'] .mon-value {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+[data-skin='chic'] .mon-unit {
+  font-family: inherit;
+  letter-spacing: 0.1em;
+}
+
+[data-skin='chic'] .w-text {
+  background: none;
+  box-shadow: none;
+  letter-spacing: 0.08em;
+}
+
+/* ───────── ダイアログ・帯 ───────── */
+[data-skin='chic'] .sheet {
+  border-color: var(--hair);
+  border-radius: 16px;
+  background: #141b17;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+}
+
+[data-skin='chic'] .sheet h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='chic'] .sheet h3 {
+  letter-spacing: 0.14em;
+  font-weight: 500;
+}
+
+[data-skin='chic'] .panel-item,
+[data-skin='chic'] .tune-row {
+  border-radius: 10px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-skin='chic'] .panel-item[aria-current='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+[data-skin='chic'] .field input,
+[data-skin='chic'] .code,
+[data-skin='chic'] .log {
+  border-color: var(--hair);
+  background: #0f1411;
+}
+
+[data-skin='chic'] .rec-bar,
+[data-skin='chic'] .sim-bench .sim-hud {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-skin='chic'] .rec-time {
+  font-family: var(--serif);
+  letter-spacing: 0.06em;
+}
+
+[data-skin='chic'] .sim-chip {
+  border-color: var(--hair);
+  background: none;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='chic'] .sim-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+[data-skin='chic'] .sim-info {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='chic'] .sim-banner-text {
+  color: var(--text);
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.8);
+}
+
+[data-skin='chic'] .sim-banner-sub {
+  letter-spacing: 0.08em;
+}
+
+[data-skin='chic'] .toast {
+  border-radius: 999px;
+  background: var(--text);
+  color: #141b17;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* ───────── 練習中: 面は透かし、線と部品だけ残す ───────── */
+[data-skin='chic'] .sim-drive .widget {
+  background: rgb(15 20 17 / 0.18);
+  box-shadow: none;
+}
+
+[data-skin='chic'] .sim-drive .joy-base {
+  background: radial-gradient(circle closest-side, rgb(15 20 17 / 0.4) 0 97%, transparent 98%);
+  box-shadow: inset 0 0 0 1px rgb(235 228 214 / 0.35);
+}
+
+[data-skin='chic'] .sim-drive .axis-x .joy-base,
+[data-skin='chic'] .sim-drive .axis-y .joy-base,
+[data-skin='chic'] .sim-drive .sl-track,
+[data-skin='chic'] .sim-drive .tg-face,
+[data-skin='chic'] .sim-drive .adj-btn {
+  background: rgb(15 20 17 / 0.4);
+  box-shadow: inset 0 0 0 1px rgb(235 228 214 / 0.35);
+}
+
+[data-skin='chic'] .sim-drive .btn-face {
+  background: rgb(15 20 17 / 0.4);
+}
+
+[data-skin='chic'] .sim-drive .w-button.active .btn-face {
+  background: var(--accent);
+}
+
+[data-skin='chic'] .sim-drive .joy-knob,
+[data-skin='chic'] .sim-drive .sl-thumb {
+  opacity: 0.92;
+}

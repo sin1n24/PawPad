@@ -89,7 +89,7 @@ a {
   flex: none;
   width: 28px;
   height: 28px;
-  fill: var(--accent);
+  fill: #ff4f7b; /* ロゴのピンク。見た目を変えても色は変えない */
 }
 
 .brand-name {

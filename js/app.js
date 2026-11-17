@@ -419,17 +419,25 @@ function renderTune() {
   if (!rows.children.length) rows.textContent = 'このパネルには調整できる部品がありません。';
 }
 
-// ───────── 見た目（シンプル／リッチ） ─────────
+// ───────── 見た目（シンプル／リッチ／シック） ─────────
+// ボタンのid と、ブラウザの帯の色
+const SKINS = {
+  simple: { button: 'btnSkinSimple', theme: '#15171d' },
+  rich: { button: 'btnSkinRich', theme: '#2c1a24' },
+  chic: { button: 'btnSkinChic', theme: '#0f1411' },
+};
+
 function setSkin(skin, { remember = true } = {}) {
-  const rich = skin === 'rich';
-  if (rich) document.documentElement.dataset.skin = 'rich';
-  else delete document.documentElement.dataset.skin;
-  $('btnSkinSimple').setAttribute('aria-pressed', String(!rich));
-  $('btnSkinRich').setAttribute('aria-pressed', String(rich));
-  document.querySelector('meta[name="theme-color"]').content = rich ? '#2c1a24' : '#15171d';
+  if (!SKINS[skin]) skin = 'simple';
+  if (skin === 'simple') delete document.documentElement.dataset.skin;
+  else document.documentElement.dataset.skin = skin;
+  for (const [name, { button }] of Object.entries(SKINS)) {
+    $(button).setAttribute('aria-pressed', String(name === skin));
+  }
+  document.querySelector('meta[name="theme-color"]').content = SKINS[skin].theme;
   if (remember) {
     try {
-      localStorage.setItem('pawpad.skin', rich ? 'rich' : 'simple');
+      localStorage.setItem('pawpad.skin', skin);
     } catch {
       /* 覚えられなくても切り替えはできる */
     }
@@ -480,7 +488,7 @@ function start() {
   $('inPrefix').value = nameFromUrl || initial.panel.prefix || '';
   renderState({ state: 'idle', name: '' });
   renderRecorder();
-  setSkin(document.documentElement.dataset.skin === 'rich' ? 'rich' : 'simple', { remember: false });
+  setSkin(document.documentElement.dataset.skin ?? 'simple', { remember: false });
   if (!PadLink.supported) showNotice();
   // マウスのある端末（パソコン）では、最初からキーの割り当てを見せる
   inputs.setHints(window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -604,8 +612,9 @@ function start() {
     }
   });
 
-  $('btnSkinSimple').addEventListener('click', () => setSkin('simple'));
-  $('btnSkinRich').addEventListener('click', () => setSkin('rich'));
+  for (const [name, { button }] of Object.entries(SKINS)) {
+    $(button).addEventListener('click', () => setSkin(name));
+  }
 
   $('btnFullscreen').addEventListener('click', async () => {
     $('dlgMenu').close();

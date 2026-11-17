@@ -228,7 +228,7 @@ export class Simulator {
     } else this.showBanner(null);
 
     this.paintInfo();
-    this.renderer.rich = document.documentElement.dataset.skin === 'rich';
+    this.renderer.skin = document.documentElement.dataset.skin ?? 'simple';
     this.renderer.draw(w, dt);
   }
 

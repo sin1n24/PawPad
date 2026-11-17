@@ -43,7 +43,32 @@ const RICH_COLORS = {
   shadow: 'rgba(24, 8, 14, 0.5)',
   gateIdle: '#b89aa3',
 };
-const CONFETTI = ['#ff9aa8', '#ffd58f', '#8fe0d6', '#fbf1e2', '#c9a0ff'];
+// シックモード: 緑の羅紗を張った土俵、胡桃材の縁、真鍮と白目（ピューター）の機体
+const CHIC_COLORS = {
+  ...COLORS,
+  ringTop: '#1f4636',
+  ringSide: '#3a2a1d',
+  ringLine: '#e9e1cf',
+  floor: '#131a16',
+  floorLine: '#1b241f',
+  wall: '#4a3727',
+  wallSide: '#2c2017',
+  box: '#c8a46a',
+  boxSide: '#8a6b3b',
+  cone: '#c98a5a',
+  coneDark: '#7d5232',
+  wheel: '#0b0f0d',
+  shadow: 'rgba(0, 0, 0, 0.4)',
+  gateNext: '#c8a46a',
+  gateDone: '#8fc4a2',
+  gateIdle: '#46534b',
+};
+const CHIC_TEAM = {
+  player: { top: '#d2b07a', side: '#8f6f3c', arm: '#efe0c0', mark: '#3a2c14' },
+  cpu: { top: '#a3adab', side: '#636d6b', arm: '#dfe4e2', mark: '#2a3231' },
+};
+const PALETTES = { simple: [COLORS, TEAM], rich: [RICH_COLORS, TEAM], chic: [CHIC_COLORS, CHIC_TEAM] };
+const CONFETTI =['#ff9aa8', '#ffd58f', '#8fe0d6', '#fbf1e2', '#c9a0ff'];
 
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16);
@@ -58,11 +83,17 @@ export class Renderer {
     this.particles = [];
     this.confetti = [];
     this.trails = new WeakMap(); // ロボットごとのタイヤ跡
-    this.rich = false;
+    this.skin = 'simple'; // 'simple' | 'rich' | 'chic'
     this.c = COLORS;
+    this.team = TEAM;
     this.shake = 0;
     this.w = 0;
     this.h = 0;
+  }
+
+  /** リッチ専用の飾り（光沢・ぼかした影・木目・照明・紙吹雪）を描くか */
+  get rich() {
+    return this.skin === 'rich';
   }
 
   resize() {
@@ -246,6 +277,7 @@ export class Renderer {
     for (const y of [-0.11, 0.11]) {
       // 仕切り線: リッチでは自分側をピンク、相手側を水色に
       if (this.rich) ctx.strokeStyle = y > 0 ? '#e0607a' : '#2f9c95';
+      else if (this.skin === 'chic') ctx.strokeStyle = y > 0 ? this.team.player.top : this.team.cpu.top;
       ctx.beginPath();
       ctx.moveTo(...this.p(-0.1, y));
       ctx.lineTo(...this.p(0.1, y));
@@ -301,7 +333,7 @@ export class Renderer {
   }
 
   drawRobot(b) {
-    const team = TEAM[b.team] ?? TEAM.cpu;
+    const team = this.team[b.team] ?? this.team.cpu;
     const { spec } = b;
     const z = b.z + b.lift * 0.03;
     const { ctx } = this;
@@ -398,7 +430,7 @@ export class Renderer {
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
-    this.c = this.rich ? RICH_COLORS : COLORS;
+    [this.c, this.team] = PALETTES[this.skin] ?? PALETTES.simple;
 
     const view = world.view;
     const pad = 10;
