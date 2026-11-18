@@ -4,7 +4,9 @@
 //   joystick: setAxes(x, y)（-1〜1）, held, tiltMode
 //   slider  : setAxis(a)（-1〜1, 戻りあり）, nudge(d)（戻りなし）
 //   button  : setPressed(bool)     toggle: flip()     adjuster: bump(±1)
-//   monitor : onValue(ch, v)
+//   monitor : onValue(ch, v)      chart: onValue(ch, v)
+//   connector: onValue(ch, v)（機体から） / onLocal(ch, v)（画面から）。src の値を dst へ送る
+//   destroy(): タイマーなどを止める（あるものだけ）
 import { clampValue } from './protocol.js';
 
 const PAW_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
@@ -104,8 +106,11 @@ function joystick(cfg, out, hooks) {
   const { root, readout, setHint } = shell(cfg, 'joystick');
   const chX = cfg.chX;
   const chY = cfg.chY;
-  const min = num(cfg.min, 0);
-  const max = num(cfg.max, 254);
+  // 範囲は軸ごとに決められる（minX/maxX・minY/maxY）。無ければ min/max を両方に使う
+  const minX = num(cfg.minX, num(cfg.min, 0));
+  const maxX = num(cfg.maxX, num(cfg.max, 254));
+  const minY = num(cfg.minY, num(cfg.min, 0));
+  const maxY = num(cfg.maxY, num(cfg.max, 254));
   const spring = cfg.spring !== false;
   let rx = 0.5;
   let ry = 0.5;
@@ -122,8 +127,8 @@ function joystick(cfg, out, hooks) {
   if (hasCh(chY) && !hasCh(chX)) root.classList.add('axis-y');
 
   const paint = () => {
-    const vx = rateToValue(rx, min, max, cfg.invertX);
-    const vy = rateToValue(ry, min, max, cfg.invertY);
+    const vx = rateToValue(rx, minX, maxX, cfg.invertX);
+    const vy = rateToValue(ry, minY, maxY, cfg.invertY);
     const kx = (rx - 0.5) * 2;
     const ky = (ry - 0.5) * 2;
     root.style.setProperty('--kx', kx);
@@ -161,8 +166,8 @@ function joystick(cfg, out, hooks) {
       emit();
     },
     reflect: (ch, v) => {
-      if (ch === chX) rx = valueToRate(v, min, max, cfg.invertX);
-      else if (ch === chY) ry = valueToRate(v, min, max, cfg.invertY);
+      if (ch === chX) rx = valueToRate(v, minX, maxX, cfg.invertX);
+      else if (ch === chY) ry = valueToRate(v, minY, maxY, cfg.invertY);
       else return;
       paint();
     },
@@ -474,14 +479,156 @@ function monitor(cfg) {
   };
 }
 
-// ───────── ラベル（説明文） ─────────
-function label(cfg) {
-  const root = el('section', 'widget w-text');
-  root.textContent = cfg.text ?? cfg.label ?? '';
-  return { el: root, sync: () => {}, neutral: () => {}, reflect: () => {}, setHint: () => {} };
+// ───────── 折れ線グラフ（決まった間隔で値を記録して並べる） ─────────
+function chart(cfg) {
+  const { root, readout, setHint } = shell(cfg, 'chart');
+  const min = num(cfg.min, 0);
+  const max = num(cfg.max, 254);
+  const samples = Math.max(2, Math.min(500, Math.round(num(cfg.samples, 30))));
+  const period = Math.max(20, Math.min(10000, Math.round(num(cfg.period, 100))));
+  const points = [];
+  let latest = null;
+
+  const canvas = el('canvas', 'chart-canvas');
+  root.append(canvas);
+
+  const draw = () => {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
+    if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const style = getComputedStyle(root);
+    const accent = style.getPropertyValue('--accent').trim() || '#ff9a8b';
+    // 目盛り（上・まんなか・下）
+    ctx.strokeStyle = style.getPropertyValue('--line').trim() || 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    for (const k of [0, 0.5, 1]) {
+      const y = Math.round(2 + k * (h - 4)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = style.getPropertyValue('--muted').trim() || '#999';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(String(max), 3, 3);
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(String(min), 3, h - 2);
+    if (points.length < 2) return;
+    ctx.beginPath();
+    points.forEach((v, i) => {
+      const x = w - ((points.length - 1 - i) / (samples - 1)) * w;
+      const y = h - 2 - clamp01((v - min) / (max - min || 1)) * (h - 4);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  };
+
+  const timer = setInterval(() => {
+    if (latest === null) return;
+    points.push(latest);
+    if (points.length > samples) points.shift();
+    draw();
+  }, period);
+
+  return {
+    el: root,
+    setHint,
+    sync: () => {},
+    neutral: () => {},
+    reflect: () => {},
+    destroy: () => clearInterval(timer),
+    onValue: (ch, v) => {
+      if (ch !== cfg.ch) return;
+      latest = v;
+      readout.textContent = v;
+    },
+  };
 }
 
-const FACTORIES = { joystick, slider, button, toggle, adjuster, monitor, label };
+// ───────── コネクター（受け取ったチャンネルの値を、別のチャンネルへ送る） ─────────
+function connector(cfg, out) {
+  const { root, readout, setHint } = shell(cfg, 'connector');
+  const body = el('div', 'conn-body');
+  const from = el('span', 'conn-ch');
+  const to = el('span', 'conn-ch');
+  from.textContent = `ch${cfg.src ?? '?'}`;
+  to.textContent = `ch${cfg.dst ?? '?'}`;
+  body.append(from, el('span', 'conn-arrow', '→'), to);
+  root.append(body);
+  let busy = false; // 輪になったつなぎ方での無限ループを防ぐ
+  let flash = null;
+  const pass = (ch, v) => {
+    if (ch !== cfg.src || busy) return;
+    busy = true;
+    readout.textContent = v;
+    root.classList.add('active');
+    clearTimeout(flash);
+    flash = setTimeout(() => root.classList.remove('active'), 120);
+    out(cfg.dst, v);
+    busy = false;
+  };
+  return { el: root, setHint, sync: () => {}, neutral: () => {}, reflect: () => {}, onValue: pass, onLocal: pass };
+}
+
+// ───────── 文字（タイトル・見出し・メモ・説明） ─────────
+/** メモの中の [url=https://…]文字[/url] をリンクにする（https と http のみ） */
+function linkify(node, text) {
+  const re = /\[url=(https?:\/\/[^\]\s]+)\]([\s\S]+?)\[\/url\]/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    node.append(document.createTextNode(text.slice(last, m.index)));
+    const a = document.createElement('a');
+    a.href = m[1];
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = m[2];
+    node.append(a);
+    last = m.index + m[0].length;
+  }
+  node.append(document.createTextNode(text.slice(last)));
+}
+
+function textWidget(kind) {
+  return (cfg) => {
+    const root = el('section', `widget w-text w-${kind}`);
+    if (cfg.color) root.style.setProperty('--accent', cfg.color);
+    const text = cfg.text ?? cfg.label ?? '';
+    if (kind === 'note') linkify(root, text);
+    else root.textContent = text;
+    return { el: root, sync: () => {}, neutral: () => {}, reflect: () => {}, setHint: () => {} };
+  };
+}
+
+const FACTORIES = {
+  joystick,
+  slider,
+  button,
+  toggle,
+  adjuster,
+  monitor,
+  chart,
+  connector,
+  title: textWidget('title'),
+  heading: textWidget('heading'),
+  note: textWidget('note'),
+  label: textWidget('label'),
+};
+
+/** チャンネルを使わない（文字だけの）種類 */
+export const TEXT_TYPES = ['title', 'heading', 'note', 'label'];
 
 export const WIDGET_TYPES = Object.keys(FACTORIES);
 
@@ -505,9 +652,11 @@ export function createWidget(cfg, out, hooks = {}) {
   return widget;
 }
 
-/** パネルが使う出力チャンネルの一覧（重複検出用） */
+/** パネルが使う出力チャンネルの一覧（重複検出用）。コネクターの送り先も含む */
 export function outputChannels(panel) {
-  return channelRanges(panel).map((c) => c.ch);
+  const chs = channelRanges(panel).map((c) => c.ch);
+  for (const w of panel.widgets ?? []) if (w.type === 'connector' && hasCh(w.dst)) chs.push(w.dst);
+  return chs;
 }
 
 /**
@@ -521,8 +670,8 @@ export function channelRanges(panel) {
     if (w.type === 'joystick') {
       const lo = num(w.min, 0);
       const hi = num(w.max, 254);
-      if (hasCh(w.chX)) list.push({ ch: w.chX, lo, hi, label: `${name}（左右）`, kind: 'axis' });
-      if (hasCh(w.chY)) list.push({ ch: w.chY, lo, hi, label: `${name}（前後）`, kind: 'axis' });
+      if (hasCh(w.chX)) list.push({ ch: w.chX, lo: num(w.minX, lo), hi: num(w.maxX, hi), label: `${name}（左右）`, kind: 'axis' });
+      if (hasCh(w.chY)) list.push({ ch: w.chY, lo: num(w.minY, lo), hi: num(w.maxY, hi), label: `${name}（前後）`, kind: 'axis' });
     } else if (w.type === 'slider' || w.type === 'adjuster') {
       if (hasCh(w.ch)) list.push({ ch: w.ch, lo: num(w.min, 0), hi: num(w.max, 254), label: name, kind: 'axis' });
     } else if (w.type === 'button' || w.type === 'toggle') {

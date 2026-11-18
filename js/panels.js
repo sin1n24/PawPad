@@ -1,5 +1,5 @@
 // パネル定義: プリセット、URL共有、ローカル保存
-import { WIDGET_TYPES, outputChannels } from './widgets.js';
+import { WIDGET_TYPES, TEXT_TYPES, outputChannels } from './widgets.js';
 
 /**
  * パネルは 12列×6行（既定）のマス目にウィジェットを置く。
@@ -65,20 +65,33 @@ export function validatePanel(panel) {
     }
     if (w.w < 1 || w.h < 1) errors.push(`${where}: w と h は1以上です`);
     if (w.x + w.w > cols || w.y + w.h > rows) errors.push(`${where}: マス目(${cols}×${rows})からはみ出しています`);
-    const chs = [w.ch, w.chX, w.chY].filter((c) => c !== undefined && c !== null);
-    if (w.type !== 'label' && chs.length === 0) errors.push(`${where}: チャンネルがありません`);
+    const chs = [w.ch, w.chX, w.chY, w.src, w.dst].filter((c) => c !== undefined && c !== null);
+    if (!TEXT_TYPES.includes(w.type) && chs.length === 0) errors.push(`${where}: チャンネルがありません`);
     for (const ch of chs) {
       if (!Number.isInteger(ch) || ch < 0 || ch > 254) errors.push(`${where}: チャンネルは0〜254です`);
     }
-    for (const key of ['min', 'max', 'init', 'on', 'off']) {
+    if (w.type === 'connector') {
+      if (!Number.isInteger(w.src) || !Number.isInteger(w.dst)) errors.push(`${where}: src（受け取る）と dst（送る）の両方のチャンネルが要ります`);
+      else if (w.src === w.dst) errors.push(`${where}: 受け取るチャンネルと送るチャンネルは別にしてください`);
+    }
+    if (w.type === 'chart') {
+      if (w.samples !== undefined && (!Number.isInteger(w.samples) || w.samples < 2 || w.samples > 500)) errors.push(`${where}: samples は2〜500です`);
+      if (w.period !== undefined && (!Number.isInteger(w.period) || w.period < 20 || w.period > 10000)) errors.push(`${where}: period は20〜10000（ミリ秒）です`);
+    }
+    // 表示だけの部品（モニター・グラフ）の min/max は自由。送る値は 0〜254
+    const display = w.type === 'monitor' || w.type === 'chart';
+    for (const key of ['min', 'max', 'init', 'on', 'off', 'minX', 'maxX', 'minY', 'maxY']) {
       // スイッチの init は「はじめからオンか」の true / false
       if (w.type === 'toggle' && key === 'init' && typeof w.init === 'boolean') continue;
+      if (display && (key === 'min' || key === 'max')) {
+        if (w[key] !== undefined && (typeof w[key] !== 'number' || !Number.isFinite(w[key]))) errors.push(`${where}: ${key} は数です`);
+        continue;
+      }
       if (w[key] !== undefined && (typeof w[key] !== 'number' || w[key] < 0 || w[key] > 254)) {
-        if (!(w.type === 'monitor' && (key === 'min' || key === 'max'))) {
-          errors.push(`${where}: ${key} は0〜254です（255は「未受信」の予約値）`);
-        }
+        errors.push(`${where}: ${key} は0〜254です（255は「未受信」の予約値）`);
       }
     }
+    if (display && typeof w.min === 'number' && w.min === w.max) errors.push(`${where}: min と max は別の値にしてください`);
   });
   const outs = outputChannels(panel);
   const dup = outs.filter((ch, i) => outs.indexOf(ch) !== i);

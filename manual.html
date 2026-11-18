@@ -625,9 +625,29 @@
   <!-- 7 -->
   <section id="custom">
     <h2><span class="num">11</span>パネルを自作する<span class="who">作る人向け</span></h2>
+    <h3>画面の上で組み立てる</h3>
     <p>
-      左上のパネル名 →「編集する」で、パネルの中身を書き換えられます。パネルは<strong>横12マス × 縦6マス</strong>の方眼になっていて、
+      左上のパネル名 →「編集する」（いまのパネルを直す）か「＋ 新しく作る」（空のパネルから作る）を押すと、編集の画面になります。
+      パネルは方眼（はじめは<strong>横12マス × 縦6マス</strong>）で、上の帯の「列」「行」の ＋／− でマスの数を変えられます。
+    </p>
+    <ul>
+      <li><strong>＋ 部品</strong>：部品の一覧から選ぶと、空いている場所に置かれ、設定の画面が開きます。チャンネルは使っていない番号が自動で入ります。</li>
+      <li><strong>動かす</strong>：部品をドラッグします。マス目にぴったり止まります。ほかの部品と重なる場所では、元に戻ります。</li>
+      <li><strong>大きさを変える</strong>：部品の右下のしま模様のつまみをドラッグします。</li>
+      <li><strong>設定を変える・消す</strong>：部品をタップすると設定の画面が開きます。いちばん下の「この部品を消す」で消せます。</li>
+      <li><strong>保存</strong>：この端末に保存して、編集を終えます。「やめる」は2回押すと、変更を捨てて終わります。</li>
+    </ul>
+    <p>
+      メニューの「複製する」で、いまのパネルの写しを作れます。プリセットを少しだけ変えたいときは、複製してから編集すると元のプリセットが残ります。
+      「ファイルに書き出す」「ファイルから読み込む」で、パネルを <code>.json</code> のファイルにしてやりとりできます（いくつかまとめて入ったファイルも読めます）。
+      自分で保存したパネルは、「この端末から消す」を2回押すと消せます。
+    </p>
+
+    <h3>JSONで書く</h3>
+    <p>
+      編集の画面の「JSON」を押すと、パネルの中身を文字で直接書き換えられます。
       部品ごとに「左上の位置（<code>x</code>、<code>y</code>）」と「大きさ（<code>w</code>、<code>h</code>）」を決めます。左上のマスが <code>x:0, y:0</code> です。
+      マスの数は <code>cols</code>（列）と <code>rows</code>（行）で変えられます。
     </p>
     <pre><code>{
   "name": "じぶんのロボ",
@@ -650,12 +670,17 @@
       <table>
         <thead><tr><th>type</th><th>部品</th><th>設定できること</th></tr></thead>
         <tbody>
-          <tr><td><code>joystick</code></td><td>スティック</td><td><code>chX</code>（左右）<code>chY</code>（前後）。片方だけなら1方向のスティック。<code>min</code> <code>max</code>、<code>"spring": false</code> で離しても戻らない、<code>invertX</code> <code>invertY</code> で向きを逆に</td></tr>
+          <tr><td><code>joystick</code></td><td>スティック</td><td><code>chX</code>（左右）<code>chY</code>（前後）。片方だけなら1方向のスティック。<code>min</code> <code>max</code>（左右と前後で変えるなら <code>minX</code> <code>maxX</code> <code>minY</code> <code>maxY</code>）、<code>"spring": false</code> で離しても戻らない、<code>invertX</code> <code>invertY</code> で向きを逆に</td></tr>
           <tr><td><code>slider</code></td><td>スライダー</td><td><code>ch</code> <code>min</code> <code>max</code> <code>init</code>（はじめの値）。<code>"spring": true</code> で離すと <code>init</code> に戻る。<code>"dir": "h"</code> で横向き、<code>invert</code> で逆向き</td></tr>
-          <tr><td><code>button</code></td><td>ボタン</td><td><code>ch</code>、押したときの値 <code>on</code>（ふつうは1）、離したときの値 <code>off</code>（ふつうは0）</td></tr>
+          <tr><td><code>button</code></td><td>ボタン</td><td><code>ch</code>、ボタンの文字 <code>text</code>、押したときの値 <code>on</code>（ふつうは1）、離したときの値 <code>off</code>（ふつうは0）</td></tr>
           <tr><td><code>toggle</code></td><td>スイッチ</td><td><code>ch</code> <code>on</code> <code>off</code>。<code>"init": true</code> ではじめからオン</td></tr>
           <tr><td><code>adjuster</code></td><td>＋／− の調整</td><td><code>ch</code> <code>min</code> <code>max</code> <code>init</code>、1回で変わる量 <code>step</code></td></tr>
           <tr><td><code>monitor</code></td><td>モニター</td><td><code>ch</code>、単位 <code>unit</code>、グラフの下と上 <code>min</code> <code>max</code></td></tr>
+          <tr><td><code>chart</code></td><td>折れ線グラフ</td><td>受け取る <code>ch</code>、グラフの下と上 <code>min</code> <code>max</code>、並べる点の数 <code>samples</code>（2〜500）、記録する間隔 <code>period</code>（ミリ秒、20〜10000）</td></tr>
+          <tr><td><code>connector</code></td><td>コネクター</td><td>受け取るチャンネル <code>src</code> の値を、そのまま <code>dst</code> へ送ります。ロボットから届いた値も、画面の部品の値も受け取れます</td></tr>
+          <tr><td><code>title</code></td><td>タイトル</td><td>大きな文字 <code>text</code></td></tr>
+          <tr><td><code>heading</code></td><td>見出し</td><td>区切りの見出し <code>text</code></td></tr>
+          <tr><td><code>note</code></td><td>メモ</td><td>説明の文章 <code>text</code>。<code>[url=https://…]文字[/url]</code> と書くとリンクになります</td></tr>
           <tr><td><code>label</code></td><td>説明の文字</td><td><code>text</code></td></tr>
         </tbody>
       </table>
@@ -667,7 +692,7 @@
       <li><strong>値は 0〜254</strong>。255 は「まだ届いていない」という意味で使われているので、送れません。</li>
       <li><strong>チャンネル（ch）は 0〜254</strong>。操作する部品どうしで同じチャンネルは使えません。</li>
       <li>スティックとスライダーは、<strong>上と右が大きい値</strong>です。まんなかは <code>min</code> と <code>max</code> のちょうど中間になります（2〜254 なら 128）。</li>
-      <li>まちがいがあると、「反映する」を押したときに理由が赤い文字で出ます。</li>
+      <li>まちがいがあると、「決める」「反映する」を押したときに理由が赤い文字で出ます。</li>
     </ul>
 
     <h3>練習（シミュレーター）でどう動くか</h3>
@@ -683,8 +708,8 @@
 
     <h3>反映・保存・配る</h3>
     <ul>
-      <li><strong>反映する</strong>：いまの画面にだけ反映します。</li>
-      <li><strong>この端末に保存</strong>：メニューの一覧に追加されます。保存先はこのブラウザの中だけなので、ほかの端末には出ません。</li>
+      <li><strong>反映する</strong>（JSONの画面）：いまの画面にだけ反映します。</li>
+      <li><strong>保存</strong>（編集の画面）・<strong>この端末に保存</strong>（JSONの画面）：メニューの一覧に追加されます。保存先はこのブラウザの中だけなので、ほかの端末には出ません。ほかの端末へ移すときは「ファイルに書き出す」を使います。</li>
       <li><strong>ほかの人に渡す</strong>：「QR・URLで配る」を使います。パネルの中身がURLに入るので、受け取った人はそのまま使えます。</li>
     </ul>
   </section>
@@ -779,7 +804,7 @@ void loop() {
       <dd>対戦とスラロームは「3、2、1」が終わるまで動けません。自作のパネルで動かないときは、走るための部品（左右と前後の両方に動くスティック、または縦のスティック2本）があるか確かめてください。</dd>
 
       <dt>動きが逆（前に倒すと後ろに進む、など）</dt>
-      <dd>そのロボットだけ逆なら、<a href="#tune">機体ごとの調整</a>で「反転」を入れます。どのロボットでも逆になるパネルなら、「編集する」でその部品に <code>"invertY": true</code>（左右なら <code>"invertX": true</code>、スライダーなら <code>"invert": true</code>）を足します。</dd>
+      <dd>そのロボットだけ逆なら、<a href="#tune">機体ごとの調整</a>で「反転」を入れます。どのロボットでも逆になるパネルなら、「編集する」でその部品をタップして「前後を逆にする」に印を付けます（JSONなら <code>"invertY": true</code>。左右なら <code>"invertX": true</code>、スライダーなら <code>"invert": true</code>）。</dd>
 
       <dt>指を離しても少し動く</dt>
       <dd>

@@ -5,6 +5,7 @@ import { InputHub } from './inputs.js';
 import { Recorder, formatTime } from './recorder.js';
 import { loadTuning, saveTuning, makeTransform, TRIM_LIMIT, LOCAL_ROBOT } from './robots.js';
 import { Simulator } from './sim/index.js';
+import { PanelEditor } from './editor.js';
 import {
   PRESETS,
   DEFAULT_PRESET,
@@ -47,6 +48,8 @@ function output(ch, value) {
   raw.set(ch, value);
   recorder.capture(ch, value);
   link.set(ch, transform(ch, value));
+  // コネクターは、画面から送った値も受け取って別のチャンネルへ回す
+  for (const w of current.widgets) w.onLocal?.(ch, value);
 }
 
 function robotName() {
@@ -71,6 +74,8 @@ function showPanel(panel, presetId = null) {
   transform = makeTransform(panel, tuning);
 
   const root = $('panel');
+  for (const w of current.widgets) w.destroy?.();
+  current.widgets = [];
   root.replaceChildren();
   root.style.setProperty('--cols', panel.cols ?? 12);
   root.style.setProperty('--rows', panel.rows ?? 6);
@@ -299,6 +304,120 @@ function readEditor() {
   }
   errorBox.hidden = true;
   return panel;
+}
+
+// ───────── 画面の上での編集・パネルの管理 ─────────
+const editor = new PanelEditor({
+  root: $('panel'),
+  bar: $('editBar'),
+  toast,
+  onDone: (panel, { originalName }) => {
+    if (!panel) {
+      showPanel(current.panel, current.presetId);
+      link.queue.resendAll();
+      return;
+    }
+    // プリセットと同じ名前で保存すると見分けがつかないので、名前を変える
+    if (Object.values(PRESETS).some((p) => p.name === panel.name)) panel.name = uniqueName(`${panel.name}（自分用）`);
+    if (originalName && originalName !== panel.name) removeSavedPanel(originalName);
+    pickPanel(panel, null);
+    toast(savePanel(panel) ? `「${panel.name}」を保存しました` : '保存できませんでした（ブラウザの保存領域が使えません）');
+  },
+  onJson: (draft) => {
+    showPanel(current.panel, current.presetId);
+    openEditor();
+    $('inPanelJson').value = JSON.stringify(draft, null, 2);
+  },
+});
+
+function savedName() {
+  return !current.presetId && current.panel?.name && current.panel.name in loadSavedPanels() ? current.panel.name : null;
+}
+
+function startEditing(panel, originalName = null) {
+  $('dlgMenu').close();
+  recorder.stop();
+  neutralAll();
+  for (const w of current.widgets) w.destroy?.();
+  current.widgets = [];
+  inputs.bind([]);
+  if (sim.running) closeSimView();
+  editor.open(panel, { originalName });
+}
+
+/** 保存済みの名前と重ならない名前にする */
+function uniqueName(base) {
+  const taken = new Set([...Object.keys(loadSavedPanels()), ...Object.values(PRESETS).map((p) => p.name)]);
+  if (!taken.has(base)) return base;
+  for (let i = 2; ; i++) if (!taken.has(`${base} ${i}`)) return `${base} ${i}`;
+}
+
+function duplicatePanel() {
+  const copy = structuredClone(current.panel);
+  copy.name = uniqueName(`${current.panel.name || 'パネル'} のコピー`);
+  pickPanel(copy, null);
+  toast(savePanel(copy) ? `「${copy.name}」として保存しました` : '保存できませんでした');
+  $('dlgMenu').close();
+}
+
+function exportPanel() {
+  const panel = current.panel;
+  const blob = new Blob([JSON.stringify(panel, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(panel.name || 'panel').replace(/[\\/:*?"<>|]/g, '_')}.pawpad.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** パネル1つ・パネルの配列・{ panels: [...] } のどれでも読める */
+async function importPanels(file) {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    toast('JSONのファイルとして読めませんでした');
+    return;
+  }
+  const list = Array.isArray(data) ? data : Array.isArray(data?.panels) ? data.panels : [data];
+  const ok = [];
+  const bad = [];
+  for (const panel of list) {
+    const errors = validatePanel(panel);
+    if (errors.length) {
+      bad.push(`${panel?.name ?? '?'}: ${errors[0]}`);
+      continue;
+    }
+    panel.name = uniqueName((panel.name ?? '').trim() || '読み込んだパネル');
+    savePanel(panel);
+    ok.push(panel);
+  }
+  if (ok.length) pickPanel(ok[0], null);
+  $('dlgMenu').close();
+  if (bad.length) toast(`${ok.length}件読み込み、${bad.length}件は読めませんでした（${bad[0]}）`);
+  else toast(ok.length === 1 ? `「${ok[0].name}」を読み込みました` : `${ok.length}件のパネルを読み込みました`);
+}
+
+let removeArmed = null;
+function removePanel() {
+  const name = savedName();
+  if (!name) return;
+  const button = $('btnRemove');
+  if (!removeArmed) {
+    button.textContent = 'もう一度押すと消します';
+    removeArmed = setTimeout(() => {
+      removeArmed = null;
+      button.textContent = 'この端末から消す';
+    }, 3000);
+    return;
+  }
+  clearTimeout(removeArmed);
+  removeArmed = null;
+  button.textContent = 'この端末から消す';
+  removeSavedPanel(name);
+  pickPanel(structuredClone(PRESETS[DEFAULT_PRESET]), DEFAULT_PRESET);
+  $('dlgMenu').close();
+  toast(`「${name}」を消しました`);
 }
 
 // ───────── 記録と再生 ─────────
@@ -550,7 +669,9 @@ function start() {
   $('btnNoticeSim').addEventListener('click', toggleSim);
   $('btnNoticeClose').addEventListener('click', () => ($('notice').hidden = true));
   $('btnMenu').addEventListener('click', () => {
+    if (editor.active) return;
     renderPanelList();
+    $('btnRemove').hidden = !savedName();
     $('dlgMenu').showModal();
   });
 
@@ -571,8 +692,18 @@ function start() {
     }
   });
 
-  // 編集
-  $('btnEdit').addEventListener('click', openEditor);
+  // 編集・パネルの管理
+  $('btnEdit').addEventListener('click', () => startEditing(current.panel, savedName()));
+  $('btnNew').addEventListener('click', () => startEditing({ name: uniqueName('新しいパネル'), cols: 12, rows: 6, widgets: [] }));
+  $('btnDuplicate').addEventListener('click', duplicatePanel);
+  $('btnExport').addEventListener('click', exportPanel);
+  $('btnRemove').addEventListener('click', removePanel);
+  $('btnImport').addEventListener('click', () => $('inPanelFile').click());
+  $('inPanelFile').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) importPanels(file);
+    e.target.value = '';
+  });
   $('btnApplyPanel').addEventListener('click', () => {
     const panel = readEditor();
     if (!panel) return;

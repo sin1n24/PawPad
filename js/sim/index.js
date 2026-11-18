@@ -288,7 +288,10 @@ export class Simulator {
 
   /** モニター用に、センサー値のふりをした値を返す（公式ライブラリの write(ch, v) と同じ形） */
   benchSensors() {
-    const monitors = (this.panel.widgets ?? []).filter((w) => w.type === 'monitor' && Number.isInteger(w.ch));
+    const seen = new Set();
+    const monitors = (this.panel.widgets ?? []).filter(
+      (w) => (w.type === 'monitor' || w.type === 'chart') && Number.isInteger(w.ch) && !seen.has(w.ch) && seen.add(w.ch),
+    );
     if (!monitors.length) return;
     this.sensorPhase += 0.1;
     monitors.forEach((m, i) => {

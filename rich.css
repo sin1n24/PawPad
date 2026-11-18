@@ -389,7 +389,8 @@
 }
 
 /* ───────── モニター: 液晶 ───────── */
-[data-skin='rich'] .w-monitor {
+[data-skin='rich'] .w-monitor,
+[data-skin='rich'] .w-chart {
   --accent: #17352a;
   background:
     repeating-linear-gradient(0deg, rgb(23 53 42 / 0.05) 0 1px, transparent 1px 3px),
@@ -402,13 +403,20 @@
     0 6px 14px rgb(0 0 0 / 0.35);
 }
 
-[data-skin='rich'] .w-monitor .w-label {
+[data-skin='rich'] .w-monitor .w-label,
+[data-skin='rich'] .w-chart .w-label {
   color: #2c5a47;
   text-shadow: none;
 }
 
 [data-skin='rich'] .w-monitor .mon-unit {
   color: #2c5a47;
+}
+
+/* 液晶の上では、グラフの目盛りと数字を液晶の色で */
+[data-skin='rich'] .w-chart {
+  --muted: #2c5a47;
+  --line: rgb(23 53 42 / 0.3);
 }
 
 [data-skin='rich'] .mon-value {

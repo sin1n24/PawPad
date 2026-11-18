@@ -45,6 +45,9 @@
     <button id="btnConnect" class="btn primary" type="button">接続</button>
   </header>
 
+  <!-- パネルの編集中だけ出る道具の帯 -->
+  <div id="editBar" class="edit-bar" role="toolbar" aria-label="パネルの編集" hidden></div>
+
   <div id="notice" class="notice" hidden>
     <p><strong>このブラウザはBluetooth接続に対応していません。</strong></p>
     <p id="noticeBody"></p>
@@ -102,6 +105,14 @@
     <div class="menu-actions">
       <button id="btnShare" class="btn" type="button">QR・URLで配る</button>
       <button id="btnEdit" class="btn" type="button">編集する</button>
+      <button id="btnDuplicate" class="btn" type="button">複製する</button>
+      <button id="btnExport" class="btn" type="button">ファイルに書き出す</button>
+      <button id="btnRemove" class="btn danger" type="button" hidden>この端末から消す</button>
+    </div>
+    <div class="menu-actions">
+      <button id="btnNew" class="btn" type="button">＋ 新しく作る</button>
+      <button id="btnImport" class="btn" type="button">ファイルから読み込む</button>
+      <input id="inPanelFile" type="file" accept="application/json,.json" hidden>
     </div>
 
     <h3>操縦</h3>
@@ -164,8 +175,9 @@
       <button class="btn ghost" value="close" aria-label="閉じる">✕</button>
     </form>
     <p class="lead">
-      12列×6行のマス目に置きます。<code>x, y</code> が左上、<code>w, h</code> が大きさ。
-      種類は joystick / slider / button / toggle / adjuster / monitor / label。値は0〜254です。
+      <code>cols</code>×<code>rows</code>（既定 12×6）のマス目に置きます。<code>x, y</code> が左上、<code>w, h</code> が大きさ。
+      種類は joystick / slider / button / toggle / adjuster / monitor / chart / connector / title / heading / note / label。値は0〜254です。
+      ふだんは「編集する」の画面で組み立てるほうが簡単です。
     </p>
     <textarea id="inPanelJson" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     <p id="editErrors" class="errors" hidden></p>

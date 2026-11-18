@@ -504,12 +504,81 @@ a {
   width: 100%;
 }
 
-/* ラベル */
+/* 折れ線グラフ */
+.chart-canvas {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+
+/* コネクター（ch → ch） */
+.conn-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.conn-ch {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.conn-arrow {
+  color: var(--accent);
+  transition: transform 0.12s;
+}
+
+.w-connector.active .conn-arrow {
+  transform: translateX(4px);
+}
+
+/* 文字（説明・タイトル・見出し・メモ） */
 .w-text {
   justify-content: center;
   background: none;
   color: var(--muted);
   font-size: 14px;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.w-title {
+  color: var(--text);
+  font-size: clamp(20px, 4vw, 32px);
+  font-weight: 800;
+  text-align: center;
+}
+
+.w-heading {
+  justify-content: flex-end;
+  color: var(--accent);
+  font-size: clamp(16px, 2.8vw, 22px);
+  font-weight: 700;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: 0;
+}
+
+.w-note {
+  justify-content: flex-start;
+  line-height: 1.6;
+}
+
+.w-note a {
+  color: var(--accent);
+}
+
+/* 見た目ごとの「説明は控えめな色」より、タイトルと見出しの色を優先する */
+:root .w-text.w-title {
+  color: var(--text);
+}
+
+:root .w-text.w-heading {
+  color: var(--accent);
 }
 
 .w-error {
@@ -1116,4 +1185,171 @@ code {
   .btn {
     min-height: 34px;
   }
+}
+
+/* ───────── 画面の上での編集 ───────── */
+.edit-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.edit-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.edit-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.edit-step .btn {
+  min-width: 36px;
+  padding-inline: 0;
+}
+
+.edit-step-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.edit-step-value {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.edit-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 編集中は接続・練習を隠し、練習の画面も出さない */
+body.editing #btnSim,
+body.editing #btnConnect,
+body.editing .sim-canvas,
+body.editing #simHud,
+body.editing #simBanner,
+body.editing #recBar {
+  display: none !important;
+}
+
+.edit-cell {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  opacity: 0.6;
+}
+
+.edit-item {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.edit-item > :not(.edit-cover):not(.edit-grip) {
+  pointer-events: none;
+}
+
+.edit-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  cursor: grab;
+  touch-action: none;
+}
+
+.edit-cover:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.edit-grip {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 6;
+  width: 26px;
+  height: 26px;
+  border-radius: 0 0 12px 0;
+  background:
+    linear-gradient(135deg, transparent 0 45%, var(--accent) 45% 55%, transparent 55% 65%, var(--accent) 65% 75%, transparent 75%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.edit-dragging {
+  z-index: 10;
+  opacity: 0.85;
+  cursor: grabbing;
+}
+
+.edit-bad {
+  outline-color: var(--danger);
+}
+
+.part-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.part-list .panel-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.prop-form select,
+.prop-form textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.prop-form .check {
+  margin-bottom: 10px;
+}
+
+.color-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-pick input {
+  width: auto;
+}
+
+.color-pick input[type='color'] {
+  width: 56px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
 }
