@@ -730,6 +730,21 @@
   <!-- 9 -->
   <section id="firmware">
     <h2><span class="num">13</span>ロボット側のプログラム<span class="who">作る人向け</span></h2>
+
+    <h3>ブラウザから書き込む（PawPad 標準ファーム）</h3>
+    <p>
+      メニューの「ロボットに書き込む」（<a href="flash.html">flash.html</a>）で、M5Stack の Atom 系に PawPad 標準ファームを書き込めます。
+      アプリやドライバを入れなくても、USBケーブルでつないでボタンを押すだけです。パソコンの Chrome / Edge と、Androidスマホの Chrome で使えます。
+    </p>
+    <ul>
+      <li><strong>使える本体</strong>：ATOM Lite / Matrix / Echo（ESP32）、AtomS3 / AtomS3 Lite / AtomS3R（ESP32-S3）。チップの種類は自動で見分けます。</li>
+      <li><strong>名前</strong>：書き込むときに「名前の頭」と「番号」を入れると、その名前（例：MiniKawa3）で接続の一覧に出ます。続けて書くと番号が1つずつ増えます。</li>
+      <li><strong>動き</strong>：ミニかわロボのプリセットと同じ割り当て（ch1＝旋回、ch2＝前後、ch3＝アーム）で、サーボのつなぎ方もミニかわロボのサンプル（MiniLeopard）と同じです。電波が0.5秒とだえると止まります。</li>
+      <li><strong>表示</strong>：AtomS3 / AtomS3R ではアバターの顔が出ます（待っている間は眠り顔、つながると笑顔、アームを上げると怒り顔、走ると口が開く）。ボタンを押すと名前が出ます。LEDの機種は、青の点滅＝待っている、緑＝つながった。</li>
+      <li><strong>Androidスマホ</strong>：USB OTG のケーブルが要ります。USBの口がESP32に直接ある AtomS3 系向けです。ATOM Lite などはパソコンを使ってください（スマホからの書き込みは、まだ実機で確かめていません）。</li>
+    </ul>
+
+    <h3>自分で作る</h3>
     <p>
       UGOKU Pad 用のプログラムがそのまま使えます。新しく作るときは、Arduino IDE のライブラリマネージャーで
       <a href="https://github.com/UGOKU-Lab/UGOKU-Pad_Arduino" target="_blank" rel="noopener">UGOKU-Pad</a> を入れます（BLE対応のESP32用）。

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/protocol.test.mjs test/sim.test.mjs test/features.test.mjs test/widgets.test.mjs",
+    "test": "node --test test/protocol.test.mjs test/sim.test.mjs test/features.test.mjs test/widgets.test.mjs test/fwconfig.test.mjs",
     "start": "npx --yes serve -l 8765 ."
   }
 }

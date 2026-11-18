@@ -1,0 +1,6 @@
+# PawPad firmware partitions (ASCII only: PlatformIO reads this file with the system codepage)
+# pawcfg holds the robot name; the flash page writes it at 0xE000.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000,
+pawcfg,   data, 0x99,    0xE000,   0x1000,
+factory,  app,  factory, 0x10000,  0x3F0000,

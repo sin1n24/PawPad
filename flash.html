@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ロボットに書き込む — PawPad</title>
+  <meta name="theme-color" content="#2c1a24">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="rich.css">
+  <link rel="stylesheet" href="chic.css">
+  <link rel="stylesheet" href="colors.css">
+  <script>
+    var skin = 'rich';
+    var color = null;
+    try {
+      skin = localStorage.getItem('pawpad.skin') || 'rich';
+      color = localStorage.getItem('pawpad.color');
+    } catch (e) {}
+    if (skin === 'rich' || skin === 'chic') document.documentElement.dataset.skin = skin;
+    if (/^(pink|sky|mint|sun|grape)$/.test(color || '')) document.documentElement.dataset.color = color;
+  </script>
+  <style>
+    html {
+      background: var(--bg);
+    }
+    body.flash-page {
+      display: block;
+      height: auto;
+      min-height: 100dvh;
+      overflow: auto;
+      /* 長いページでも背景の模様が途中で切れないように */
+      background-attachment: fixed;
+    }
+    .flash {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px 16px 48px;
+    }
+    .flash h1 {
+      margin: 8px 0 4px;
+      font-size: 24px;
+    }
+    .flash h2 {
+      margin: 28px 0 8px;
+      font-size: 17px;
+    }
+    .flash p,
+    .flash li {
+      line-height: 1.7;
+    }
+    .flash .card {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .name-row {
+      display: flex;
+      gap: 8px;
+      align-items: end;
+    }
+    .name-row .field {
+      flex: 1;
+      margin: 0;
+    }
+    .name-row .field.num {
+      flex: 0 0 96px;
+    }
+    .name-preview {
+      margin: 10px 0 0;
+      font-size: 15px;
+    }
+    .name-preview strong {
+      font-size: 20px;
+      color: var(--accent);
+    }
+    .go {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 14px;
+      font-size: 17px;
+    }
+    .progress {
+      height: 12px;
+      margin-top: 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .progress > div {
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.2s;
+    }
+    .state {
+      margin: 10px 0 0;
+      font-weight: 700;
+    }
+    .state.ok {
+      color: var(--ok);
+    }
+    .state.ng {
+      color: var(--danger);
+    }
+    details.log-box summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    details.log-box pre {
+      max-height: 40dvh;
+      overflow: auto;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body class="flash-page">
+  <main class="flash">
+    <a class="back" href="./">← PawPad にもどる</a>
+    <h1>ロボットに書き込む</h1>
+    <p>
+      PawPad 標準ファーム（UGOKU Pad 互換）を、USBケーブルでつないだロボットに書き込みます。
+      書き込むと、PawPad や UGOKU Pad からそのまま操縦できます（ch1＝旋回、ch2＝前後、ch3＝アーム。ミニかわロボのプリセットと同じ）。
+    </p>
+
+    <div id="unsupported" class="notice" hidden></div>
+
+    <h2>1. ロボットの名前</h2>
+    <div class="card">
+      <div class="name-row">
+        <label class="field">
+          <span>名前の頭</span>
+          <input id="inBase" type="text" value="MiniKawa" maxlength="20" autocomplete="off" spellcheck="false" inputmode="latin">
+        </label>
+        <label class="field num">
+          <span>番号</span>
+          <input id="inNum" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="例: 3">
+        </label>
+      </div>
+      <p class="name-preview">接続の一覧に出る名前：<strong id="outName">MiniKawa</strong></p>
+      <p id="nameError" class="errors" hidden></p>
+      <p class="fineprint tight">英数字と - _ だけ、24文字まで。QRシートで配るときは、シートと同じ番号にします。</p>
+    </div>
+
+    <h2>2. USBでつないで書き込む</h2>
+    <div class="card">
+      <ol>
+        <li>ロボットの電池を外すか、電源を切ります（サーボが急に動かないように）。</li>
+        <li>データ通信のできるUSBケーブルで、Atom をこの端末につなぎます。Androidスマホは USB OTG のケーブルか変換アダプタを使います。</li>
+        <li>下のボタンを押し、出てきた一覧から Atom を選びます。</li>
+      </ol>
+      <button id="btnFlash" class="btn primary go" type="button">USBでつないで書き込む</button>
+      <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+      <p id="state" class="state" role="status" aria-live="polite"></p>
+      <details class="log-box">
+        <summary>くわしい記録</summary>
+        <pre id="log"></pre>
+      </details>
+    </div>
+
+    <h2>使えるロボット</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>本体</th><th>チップ</th><th>表示</th></tr></thead>
+        <tbody>
+          <tr><td>ATOM Lite / ATOM Matrix / ATOM Echo</td><td>ESP32</td><td>LED（青の点滅＝待っている、緑＝つながった）</td></tr>
+          <tr><td>AtomS3 / AtomS3R</td><td>ESP32-S3</td><td>アバターの顔（ボタンを押すと名前を出す）</td></tr>
+          <tr><td>AtomS3 Lite</td><td>ESP32-S3</td><td>LED</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      サーボのつなぎ方は、ミニかわロボのサンプル（MiniLeopard）と同じです。
+      ATOM：G22（左の車輪）・G19（右の車輪）・G23 と G33（アーム）、AtomS3 系：G5・G6・G7 と G8。
+    </p>
+
+    <h2>書き込めないとき</h2>
+    <ul>
+      <li><strong>一覧に何も出ない</strong>：充電専用のケーブルでは書き込めません。ケーブルを替えてみてください。パソコンでは、USBシリアルのドライバ（CH9102 など）が要ることがあります。</li>
+      <li><strong>AtomS3 がつながらない</strong>：本体の横のボタンを押したままUSBを差すと、書き込みを待つ状態になります。</li>
+      <li><strong>Androidスマホ</strong>：USBの口がESP32に直接ある AtomS3 系は書き込めるはずです。ATOM Lite など変換チップを使う機種は、スマホからは書き込めないことがあります。そのときはパソコンを使ってください（スマホからの書き込みは、まだ実機で確かめていません）。</li>
+      <li><strong>iPhone・iPad</strong>：ブラウザがUSBの通信に対応していないので書き込めません。</li>
+    </ul>
+
+    <p class="fineprint">
+      ファームのソースは <a href="https://github.com/sin1n24/PawPad/tree/main/firmware/atom" target="_blank" rel="noopener">firmware/atom</a>（MIT）。
+      書き込みには <a href="https://github.com/espressif/esptool-js" target="_blank" rel="noopener">esptool-js</a> と
+      <a href="https://github.com/google/web-serial-polyfill" target="_blank" rel="noopener">web-serial-polyfill</a>（どちらも Apache-2.0）を使っています。
+    </p>
+  </main>
+  <script type="module" src="js/flash.js"></script>
+</body>
+</html>

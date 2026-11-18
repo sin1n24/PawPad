@@ -65,6 +65,7 @@ https://sin1.studio/PawPad/#preset=minikawa&n=MiniKawa3
 | **QRシート印刷** | `MiniKawa1`〜 の機体別QRを1枚に並べて印刷（`sheet.html`） |
 | **見た目の切り替え** | メニューの「見た目」でシンプル／リッチ（既定。プロポ風の筐体、木のリング、タイヤ跡、紙吹雪）／シック（深緑と真鍮の落ち着いた見た目、羅紗のリング）を選べる。色（標準・ピンク・水色・若葉・山吹・藤）もどの見た目でも選べる。`rich.css` `chic.css` `colors.css` |
 | **QR・URL配布／オフライン動作** | パネルをURLに埋め込んで配布。一度開けば電波が悪くても動く |
+| **ロボットに書き込む** | Atom 系（ATOM Lite / Matrix / Echo、AtomS3 / AtomS3 Lite / AtomS3R）に PawPad 標準ファームをブラウザから書き込む（`flash.html`）。パソコンは Web Serial、Android は WebUSB。機体名（MiniKawa3 など）も一緒に書く |
 
 ### シミュレーターのしくみ
 
@@ -150,9 +151,14 @@ Web Bluetooth は `https://` か `localhost` でしか動きません。
 | `js/panels.js` | プリセット、検証、URL共有、端末への保存 |
 | `js/app.js` | 画面全体 |
 | `sw.js` | オフライン対応（一度開けば電波が悪くても動く） |
+| `js/editor.js` | 画面の上でのパネル編集 |
+| `flash.html`, `js/flash.js`, `js/fwconfig.js` | ロボットへの書き込み（esptool-js）と、機体名の設定ブロック |
+| `firmware/atom/` | PawPad 標準ファーム（PlatformIO）。`pio run` のあと `python merge.py` で `firmware/bin/` に書き込み用の1枚の .bin を作る |
 
 ## ライセンス・謝辞
 
 - PawPad のコード: MIT License
 - QRコード生成: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（Kazuhiko Arase, MIT License）
+- 書き込み: [esptool-js](https://github.com/espressif/esptool-js)（Espressif, Apache-2.0）、[web-serial-polyfill](https://github.com/google/web-serial-polyfill)（Google, Apache-2.0）
+- 標準ファーム: [M5Unified](https://github.com/m5stack/M5Unified)（MIT）、[M5Stack-Avatar](https://github.com/meganetaaan/m5stack-avatar)（MIT）を使用。サーボのピンと混ぜ方はミニかわロボのサンプル MiniLeopard（MIT）に合わせています
 - 通信方式は [UGOKU Lab](https://ugoku-lab.github.io/) の UGOKU Pad に基づきます。UGOKU Pad のコードは含んでいません。すばらしいアプリとライブラリに感謝します。
