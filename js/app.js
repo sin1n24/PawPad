@@ -144,7 +144,18 @@ async function onConnectClick() {
   try {
     await link.connect({ namePrefix: $('inPrefix').value.trim(), showAll: $('inShowAll').checked });
   } catch (err) {
-    if (err?.name === 'NotFoundError') return; // 選択画面を閉じただけ
+    if (err?.name === 'NotFoundError') {
+      // 選択画面を閉じただけ。一覧に出なかったのかもしれないので、1回だけ書き込みページを案内する
+      if (!flashHintShown) {
+        flashHintShown = true;
+        toastLink('ロボットが一覧に出ないときは、PawPad 用のファームを入れると使えます', 'ロボットに書き込む', 'flash.html');
+      }
+      return;
+    }
+    if (/Service|互換/.test(connectErrorMessage(err))) {
+      toastLink(connectErrorMessage(err), 'PawPad 用のファームを書き込む', 'flash.html');
+      return;
+    }
     toast(connectErrorMessage(err));
   }
 }
@@ -622,6 +633,20 @@ function toast(message) {
   box.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (box.hidden = true), 4500);
+}
+
+/** リンクつきのお知らせ（少し長めに出す） */
+let flashHintShown = false;
+function toastLink(message, label, href) {
+  toast(message);
+  const a = document.createElement('a');
+  a.href = href;
+  a.textContent = label;
+  a.className = 'toast-link';
+  const box = $('toast');
+  box.append(' ', a);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (box.hidden = true), 9000);
 }
 
 // ───────── 起動 ─────────

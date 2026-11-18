@@ -227,10 +227,10 @@ export class PanelEditor {
     const rows = stepper('行', 'rows');
     const add = h('button', 'btn primary', '＋ 部品');
     add.type = 'button';
-    add.addEventListener('click', () => this.addDialog.showModal());
-    const json = h('button', 'btn', 'JSON');
+    add.addEventListener('click', () => this.openAdd(null));
+    const json = h('button', 'btn ghost edit-json', 'JSON（上級）');
     json.type = 'button';
-    json.title = 'JSONで直接書き換える';
+    json.title = 'JSONで直接書き換える（くわしい人向け）';
     json.addEventListener('click', () => {
       const panel = this.panel;
       this.close();
@@ -242,8 +242,8 @@ export class PanelEditor {
     const cancel = h('button', 'btn ghost', 'やめる');
     cancel.type = 'button';
     cancel.addEventListener('click', () => this.cancel());
-    const hint = h('p', 'edit-hint', 'ドラッグで移動、右下のつまみで大きさ、タップで設定');
-    this.bar.replaceChildren(name, cols.box, rows.box, add, json, done, cancel, hint);
+    const hint = h('p', 'edit-hint', '空いているマスの＋で部品を足す。部品はドラッグで移動、右下のつまみで大きさ、タップで設定と種類の入れ替え');
+    this.bar.replaceChildren(name, cols.box, rows.box, add, done, cancel, json, hint);
     this.barParts = { name, cols: cols.value, rows: rows.value, cancel };
   }
 
@@ -274,12 +274,15 @@ export class PanelEditor {
     root.replaceChildren();
     root.style.setProperty('--cols', panel.cols);
     root.style.setProperty('--rows', panel.rows);
-    // マス目を見せる（部品はこの上に重なる）
+    // マス目を見せる（部品はこの上に重なる）。空いているマスを押すと、そこに部品を足す
     for (let y = 0; y < panel.rows; y++) {
       for (let x = 0; x < panel.cols; x++) {
-        const cell = h('div', 'edit-cell');
+        const cell = h('button', 'edit-cell', '＋');
+        cell.type = 'button';
+        cell.setAttribute('aria-label', `${x + 1}列目・${y + 1}行目に部品を足す`);
         cell.style.gridColumn = `${x + 1}`;
         cell.style.gridRow = `${y + 1}`;
+        cell.addEventListener('click', () => this.openAdd({ x, y }));
         root.append(cell);
       }
     }
@@ -401,33 +404,80 @@ export class PanelEditor {
     close.value = 'close';
     close.setAttribute('aria-label', '閉じる');
     head.append(h('h2', '', '部品を追加'), close);
-    const list = h('ul', 'part-list');
-    for (const type of ADD_ORDER) {
-      const part = PARTS[type];
-      const li = h('li');
-      const b = h('button', 'panel-item');
-      b.type = 'button';
-      b.append(h('span', '', part.name), h('small', '', part.desc));
-      b.addEventListener('click', () => {
-        this.addDialog.close();
-        this.addPart(type);
-      });
-      li.append(b);
-      list.append(li);
-    }
-    this.addDialog.append(head, list);
+    // 見本は本物の部品なので、開いている間だけ作る（閉じたら片づける）
+    this.addList = h('ul', 'part-list part-cards');
+    this.addDialog.append(head, this.addList);
+    this.addDialog.addEventListener('close', () => this.addList.replaceChildren());
 
     // 設定
     this.propDialog = h('dialog', 'sheet');
     this.propForm = h('form', 'prop-form');
     this.propForm.method = 'dialog';
     this.propDialog.append(this.propForm);
+    this.propDialog.addEventListener('close', () => this.propForm.replaceChildren());
     document.body.append(this.addDialog, this.propDialog);
   }
 
-  addPart(type) {
+  /** 部品の見本（本物の部品を小さく描いたもの）と名前のカード */
+  partCard(type) {
     const part = PARTS[type];
-    const spot = this.findSpot(...part.size);
+    const b = h('button', 'part-card');
+    b.type = 'button';
+    b.dataset.type = type;
+    const preview = h('span', 'part-preview');
+    preview.setAttribute('aria-hidden', 'true');
+    const [w, hh] = part.size;
+    const cfg = { type, label: part.name, x: 0, y: 0, w, h: hh, ...part.make(() => 1) };
+    const sample = createWidget(cfg, () => {});
+    sample.destroy?.();
+    if (type === 'chart' || type === 'monitor') sample.onValue?.(cfg.ch, 120);
+    // 1マス 64px で本物の大きさに描いてから、見本の枠（128×84）に縮める
+    const S = 64;
+    const box = h('span', 'part-preview-box');
+    box.style.width = `${w * S}px`;
+    box.style.height = `${hh * S}px`;
+    box.style.transform = `translate(-50%, -50%) scale(${Math.min(128 / (w * S), 84 / (hh * S))})`;
+    box.append(sample.el);
+    preview.append(box);
+    const text = h('span', 'part-text');
+    text.append(h('strong', '', part.name), h('small', '', part.desc));
+    b.append(preview, text);
+    return b;
+  }
+
+  /** 部品の一覧を開く。at（マス）を渡すと、そこへ置く */
+  openAdd(at) {
+    this.addAt = at;
+    this.addList.replaceChildren(
+      ...ADD_ORDER.map((type) => {
+        const li = h('li');
+        const b = this.partCard(type);
+        b.addEventListener('click', () => {
+          this.addDialog.close();
+          this.addPart(type, this.addAt);
+        });
+        li.append(b);
+        return li;
+      }),
+    );
+    this.addDialog.showModal();
+  }
+
+  /** at のマスから、置ける大きさ（w×h まで）を探す */
+  spotAt(at, w, hh) {
+    const { cols, rows, widgets } = this.panel;
+    for (let ww = Math.min(w, cols - at.x); ww >= 1; ww--) {
+      for (let h2 = Math.min(hh, rows - at.y); h2 >= 1; h2--) {
+        const box = { x: at.x, y: at.y, w: ww, h: h2 };
+        if (!widgets.some((o) => overlaps(box, o))) return box;
+      }
+    }
+    return null;
+  }
+
+  addPart(type, at = null) {
+    const part = PARTS[type];
+    const spot = at ? this.spotAt(at, ...part.size) : this.findSpot(...part.size);
     if (!spot) {
       this.toast('空いている場所がありません。列か行を増やしてください');
       return;
@@ -440,14 +490,45 @@ export class PanelEditor {
     this.openProps(this.panel.widgets.length - 1);
   }
 
-  openProps(index) {
-    const cfg = this.panel.widgets[index];
+  /**
+   * 種類を入れ替えた設定を作る。場所・大きさ・名前・色と、使っていたチャンネルは引き継ぐ
+   */
+  swapType(cfg, type) {
+    const part = PARTS[type];
+    const old = [cfg.ch, cfg.chX, cfg.chY, cfg.src, cfg.dst].filter((c) => Number.isInteger(c));
+    // 足りないぶんは、どの部品も（入れ替える前の自分も）使っていない番号から出す
+    const fresh = channelPicker({ widgets: [...this.panel.widgets, cfg] });
+    const pick = () => (old.length ? old.shift() : fresh());
+    const next = { type, x: cfg.x, y: cfg.y, w: cfg.w, h: cfg.h, ...part.make(pick) };
+    const text = ['title', 'heading', 'note', 'label'];
+    if (!text.includes(type)) next.label = text.includes(cfg.type) ? (cfg.text ?? part.name) : (cfg.label ?? part.name);
+    else next.text = cfg.text ?? cfg.label ?? next.text;
+    if (cfg.color && part.fields.some((f) => f.key === 'color')) next.color = cfg.color;
+    return next;
+  }
+
+  /** 部品の設定を開く。draft があれば、それ（種類を入れ替えたもの）を見せる */
+  openProps(index, draft = null) {
+    const cfg = draft ?? this.panel.widgets[index];
     const part = PARTS[cfg.type];
     const form = this.propForm;
     form.replaceChildren();
     const head = h('div', 'sheet-head');
     head.append(h('h2', '', part?.name ?? cfg.type));
     form.append(head);
+    // 種類の入れ替え（見本のカードから選ぶ）
+    const swap = h('details', 'swap');
+    swap.append(h('summary', '', '部品の種類を入れ替える'));
+    const cards = h('div', 'part-cards swap-cards');
+    for (const type of ADD_ORDER) {
+      if (type === cfg.type) continue;
+      const card = this.partCard(type);
+      card.addEventListener('click', () => this.openProps(index, this.swapType(cfg, type)));
+      cards.append(card);
+    }
+    swap.append(cards);
+    form.append(swap);
+    if (draft) form.append(h('p', 'fineprint tight', '「決める」を押すと入れ替わります。場所・大きさ・名前・チャンネルは引き継ぎます。'));
     const inputs = [];
     for (const f of part?.fields ?? []) {
       const row = h('label', f.kind === 'bool' ? 'check' : 'field');
@@ -547,7 +628,8 @@ export class PanelEditor {
       this.propDialog.close();
       this.render();
     });
-    this.propDialog.showModal();
+    if (!this.propDialog.open) this.propDialog.showModal();
+    else form.scrollTop = 0;
   }
 
   // ───────── 終わる ─────────
