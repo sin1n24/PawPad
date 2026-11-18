@@ -94,20 +94,23 @@ export function makeNormalizer(panel) {
   };
 }
 
-/** 仮想ファームの「loop()」: 受信済みの値から車輪とアームの指令を作る */
+/**
+ * 仮想ファームの「loop()」: 受信済みの値から車輪とアームの指令を作る。
+ * ミニかわロボのサンプル（MiniLeopard）と同じく、車輪には (前後 ± 左右) / 2 を出す。
+ * スティックをいっぱいに倒しても、車輪は最大の半分で回る。
+ */
 export function driveCommand(firmware, map, normalize) {
   const get = (ch) => (Number.isInteger(ch) && firmware.cached.has(ch) ? normalize(ch, firmware.cached.get(ch)) : 0);
-  const clamp = (v) => Math.max(-1, Math.min(1, v));
   let left;
   let right;
   if (map.drive === 'tank') {
-    left = get(map.left);
-    right = get(map.right);
+    left = get(map.left) / 2;
+    right = get(map.right) / 2;
   } else {
     const t = get(map.throttle);
     const s = get(map.turn);
-    left = clamp(t + s);
-    right = clamp(t - s);
+    left = (t + s) / 2;
+    right = (t - s) / 2;
   }
   return { left, right, arm: Math.max(0, get(map.arm)) };
 }

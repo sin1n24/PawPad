@@ -1,6 +1,6 @@
 // シミュレーターの描画。上から少し手前に傾けた視点で、物を角柱として立体的に描く
 import { worldVerts, localToWorld } from './physics.js';
-import { RING_HALF, RING_HEIGHT } from './world.js';
+import { RING } from './world.js';
 
 const KY = 0.6; // 奥行きのつぶし具合
 const KZ = 0.8; // 高さの見え具合
@@ -10,8 +10,8 @@ const TEAM = {
   cpu: { top: '#6fc7c0', side: '#3d8a85', arm: '#c8efec', mark: '#17504c' },
 };
 const COLORS = {
-  ringTop: '#3a4155',
-  ringSide: '#232733',
+  ringTop: '#cdd2dc', // 白っぽい有孔ボード
+  ringSide: '#6b7286',
   ringLine: '#59627d',
   floor: '#262b38',
   floorLine: '#343a4b',
@@ -26,6 +26,9 @@ const COLORS = {
   gateNext: '#ff9a8b',
   gateDone: '#7fd6a4',
   gateIdle: '#59627d',
+  obs: '#2a2e38', // リングの凹凸（黒い樹脂）
+  obsSide: '#101218',
+  hole: 'rgba(0, 0, 0, 0.28)', // 有孔ボードの穴
 };
 
 // リッチモード: 木の土俵と、暖かい色の床
@@ -42,6 +45,9 @@ const RICH_COLORS = {
   boxSide: '#b0832f',
   shadow: 'rgba(24, 8, 14, 0.5)',
   gateIdle: '#b89aa3',
+  obs: '#2b1d22',
+  obsSide: '#1a1014',
+  hole: 'rgba(70, 40, 18, 0.35)',
 };
 // シックモード: 緑の羅紗を張った土俵、胡桃材の縁、真鍮と白目（ピューター）の機体
 const CHIC_COLORS = {
@@ -62,6 +68,9 @@ const CHIC_COLORS = {
   gateNext: '#c8a46a',
   gateDone: '#8fc4a2',
   gateIdle: '#46534b',
+  obs: '#14211a',
+  obsSide: '#0c140f',
+  hole: 'rgba(0, 0, 0, 0.3)',
 };
 const CHIC_TEAM = {
   player: { top: '#d2b07a', side: '#8f6f3c', arm: '#efe0c0', mark: '#3a2c14' },
@@ -178,11 +187,58 @@ export class Renderer {
     this.poly(pts, grad, 'rgba(255, 255, 255, 0.3)');
   }
 
-  shadow(verts) {
+  /**
+   * 直方体（8つの角 [x, y, z]）。角の番号は bit0=長さ, bit1=幅, bit2=厚さ の向き。
+   * 見る向きに面している面だけを描くので、並べ替えなしで正しく重なる。
+   */
+  box3(corners, color) {
+    const faces = [
+      [0, 2, 6, 4],
+      [1, 3, 7, 5],
+      [0, 1, 5, 4],
+      [2, 3, 7, 6],
+      [0, 1, 3, 2],
+      [4, 5, 7, 6],
+    ];
+    let mx = 0;
+    let my = 0;
+    let mz = 0;
+    for (const [x, y, z] of corners) {
+      mx += x / 8;
+      my += y / 8;
+      mz += z / 8;
+    }
+    this.ctx.lineWidth = Math.max(0.5, this.scale * 0.002);
+    for (const face of faces) {
+      let fx = 0;
+      let fy = 0;
+      let fz = 0;
+      for (const i of face) {
+        fx += corners[i][0] / 4;
+        fy += corners[i][1] / 4;
+        fz += corners[i][2] / 4;
+      }
+      const nx = fx - mx;
+      const ny = fy - my;
+      const nz = fz - mz;
+      // 視線は手前(+y)の上(+z)から: 投影 (y, z) → KY*y − KZ*z と直交する向き
+      if (ny * KZ + nz * KY <= 0) continue;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const light = 0.62 + 0.3 * (nz / len) + 0.12 * (nx / len);
+      const fill = shade(color, light);
+      this.poly(
+        face.map((i) => this.p(...corners[i])),
+        fill,
+        fill,
+      );
+    }
+  }
+
+  shadow(verts, z = 0) {
     const { ctx } = this;
-    if (this.rich) ctx.filter = `blur(${Math.max(1, this.scale * 0.008)}px)`;
+    if (this.rich) ctx.filter = `blur(${Math.max(1, this.scale * 0.006)}px)`;
     this.poly(
-      verts.map(([x, y]) => this.p(x + 0.012, y + 0.016, 0)),
+      verts.map(([x, y]) => this.p(x + 0.008, y + 0.011, z)),
       this.c.shadow,
     );
     if (this.rich) ctx.filter = 'none';
@@ -217,15 +273,15 @@ export class Renderer {
         const pts = trail[i];
         const [wx, wy] = localToWorld(b, 0, side * b.spec.track);
         const last = pts[pts.length - 1];
-        if (!b.falling && world.onGround(wx, wy) && (!last || Math.hypot(wx - last[0], wy - last[1]) > 0.012)) {
+        if (!b.falling && world.onGround(wx, wy) && (!last || Math.hypot(wx - last[0], wy - last[1]) > 0.008)) {
           pts.push([wx, wy]);
           if (pts.length > 70) pts.shift();
         }
         for (let k = 1; k < pts.length; k++) {
           // つながっていない区間（落ちて戻ったあとなど）は結ばない
-          if (Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) > 0.05) continue;
+          if (Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) > 0.03) continue;
           ctx.strokeStyle = `rgba(40, 18, 24, ${0.22 * (k / pts.length)})`;
-          ctx.lineWidth = Math.max(1.5, this.scale * 0.018);
+          ctx.lineWidth = Math.max(1.5, this.scale * 0.01);
           ctx.beginPath();
           ctx.moveTo(...this.p(pts[k - 1][0], pts[k - 1][1]));
           ctx.lineTo(...this.p(pts[k][0], pts[k][1]));
@@ -235,53 +291,114 @@ export class Renderer {
     }
   }
 
-  drawRing() {
-    const R = RING_HALF;
+  /** ミニかわロボのリング: 有孔ボードの天板、土台、四隅の台形の山、まるい丘 */
+  drawRing(world) {
+    const { hw, hh, height } = RING;
     const sq = [
-      [-R, -R],
-      [R, -R],
-      [R, R],
-      [-R, R],
+      [-hw, -hh],
+      [hw, -hh],
+      [hw, hh],
+      [-hw, hh],
     ];
-    // 土俵の影
     const { ctx } = this;
+    // リングの影と土台
     this.poly(
-      sq.map(([x, y]) => this.p(x * 1.02, y * 1.02 + 0.04, -RING_HEIGHT)),
+      sq.map(([x, y]) => this.p(x * 1.03, y * 1.02 + 0.025, -height)),
       'rgba(0, 0, 0, 0.35)',
     );
-    this.prism(sq, -RING_HEIGHT, 0, this.c.ringTop, this.c.ringSide);
+    this.prism(sq, -height, 0, this.c.ringTop, this.c.ringSide);
     if (this.rich) {
       // 板の継ぎ目
       ctx.lineWidth = 1;
       ctx.strokeStyle = 'rgba(80, 48, 20, 0.22)';
-      for (let x = -R + 0.1; x < R - 0.01; x += 0.1) {
+      for (let x = -hw + 0.05; x < hw - 0.01; x += 0.05) {
         ctx.beginPath();
-        ctx.moveTo(...this.p(x, -R));
-        ctx.lineTo(...this.p(x, R));
+        ctx.moveTo(...this.p(x, -hh));
+        ctx.lineTo(...this.p(x, hh));
         ctx.stroke();
       }
     }
-    // 白線
-    ctx.lineWidth = Math.max(1.5, this.scale * 0.008);
-    const inset = R - 0.05;
-    this.poly(
-      [
-        [-inset, -inset],
-        [inset, -inset],
-        [inset, inset],
-        [-inset, inset],
-      ].map(([x, y]) => this.p(x, y)),
-      null,
-      this.c.ringLine,
-    );
-    for (const y of [-0.11, 0.11]) {
-      // 仕切り線: リッチでは自分側をピンク、相手側を水色に
+    // 有孔ボードの穴（25mm間隔）
+    ctx.fillStyle = this.c.hole;
+    const r = Math.max(0.8, this.scale * 0.0028);
+    for (let x = -hw + 0.0125; x < hw; x += 0.025) {
+      for (let y = -hh + 0.0125; y < hh; y += 0.025) {
+        if (world.heightAt(x, y) > 0) continue;
+        const [px, py] = this.p(x, y);
+        ctx.beginPath();
+        ctx.ellipse(px, py, r, r * KY, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // スタートの線
+    ctx.lineWidth = Math.max(1.5, this.scale * 0.005);
+    ctx.strokeStyle = this.c.ringLine;
+    for (const y of [-0.055, 0.055]) {
+      // リッチでは自分側をピンク、相手側を水色に
       if (this.rich) ctx.strokeStyle = y > 0 ? '#e0607a' : '#2f9c95';
       else if (this.skin === 'chic') ctx.strokeStyle = y > 0 ? this.team.player.top : this.team.cpu.top;
       ctx.beginPath();
-      ctx.moveTo(...this.p(-0.1, y));
-      ctx.lineTo(...this.p(0.1, y));
+      ctx.moveTo(...this.p(-0.045, y));
+      ctx.lineTo(...this.p(0.045, y));
       ctx.stroke();
+    }
+    // まるい丘: 高さごとの輪を重ねる
+    for (const d of world.domes) {
+      const steps = 6;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const rr = d.r * (1 - t);
+        const z = (d.h * (1 + Math.cos(Math.PI * (1 - t)))) / 2;
+        const [px, py] = this.p(d.x, d.y, z);
+        ctx.fillStyle = shade(this.c.obs, 0.9 + 1.1 * t);
+        ctx.beginPath();
+        ctx.ellipse(px, py, this.scale * rr, this.scale * rr * KY, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // 四隅の台形の山: 奥の面から順に
+    for (const m of world.mounds) {
+      const bot = [
+        [m.x - m.base, m.y - m.base],
+        [m.x + m.base, m.y - m.base],
+        [m.x + m.base, m.y + m.base],
+        [m.x - m.base, m.y + m.base],
+      ];
+      const top = [
+        [m.x - m.top, m.y - m.top],
+        [m.x + m.top, m.y - m.top],
+        [m.x + m.top, m.y + m.top],
+        [m.x - m.top, m.y + m.top],
+      ];
+      // 山の落とす影（右手前へ）
+      this.poly(
+        [...bot.slice(1, 3), ...top.slice(1, 3).reverse()].map(([x, y], i) =>
+          this.p(x + (i < 2 ? 0.012 : 0.02), y + (i < 2 ? 0.012 : 0.022), 0),
+        ),
+        this.c.shadow,
+      );
+      this.poly(
+        bot.map(([x, y]) => this.p(x + 0.012, y + 0.014, 0)),
+        this.c.shadow,
+      );
+      const face = (i, light) => {
+        const j = (i + 1) % 4;
+        this.poly(
+          [this.p(...bot[i], 0), this.p(...bot[j], 0), this.p(...top[j], m.h), this.p(...top[i], m.h)],
+          shade(this.c.obs, light),
+        );
+      };
+      // 光は左上から: 天面がいちばん明るく、手前と右の斜面は暗い
+      face(0, 1.35); // 奥
+      face(3, 1.55); // 左
+      face(1, 0.95); // 右
+      face(2, 1.25); // 手前（こちらを向いた斜面）
+      this.ctx.lineWidth = 1;
+      this.poly(
+        top.map(([x, y]) => this.p(x, y, m.h)),
+        shade(this.c.obs, 1.9),
+        shade(this.c.obs, 2.4),
+      );
     }
   }
 
@@ -299,13 +416,13 @@ export class Renderer {
     const { ctx } = this;
     ctx.lineWidth = 1;
     ctx.strokeStyle = this.c.floorLine;
-    for (let x = Math.ceil(x0 * 5) / 5; x < x1; x += 0.2) {
+    for (let x = Math.ceil(x0 * 10) / 10; x < x1; x += 0.1) {
       ctx.beginPath();
       ctx.moveTo(...this.p(x, y0));
       ctx.lineTo(...this.p(x, y1));
       ctx.stroke();
     }
-    for (let y = Math.ceil(y0 * 5) / 5; y < y1; y += 0.2) {
+    for (let y = Math.ceil(y0 * 10) / 10; y < y1; y += 0.1) {
       ctx.beginPath();
       ctx.moveTo(...this.p(x0, y));
       ctx.lineTo(...this.p(x1, y));
@@ -316,51 +433,83 @@ export class Renderer {
       const next = i === world.gateIndex;
       const color = g.passed ? this.c.gateDone : next ? this.c.gateNext : this.c.gateIdle;
       ctx.strokeStyle = color;
-      ctx.lineWidth = next ? Math.max(3, this.scale * 0.016) : Math.max(1.5, this.scale * 0.008);
-      ctx.setLineDash(g.finish ? [this.scale * 0.03, this.scale * 0.03] : []);
+      ctx.lineWidth = next ? Math.max(3, this.scale * 0.009) : Math.max(1.5, this.scale * 0.005);
+      ctx.setLineDash(g.finish ? [this.scale * 0.015, this.scale * 0.015] : []);
       ctx.beginPath();
       ctx.moveTo(...this.p(g.x0, g.y0));
       ctx.lineTo(...this.p(g.x1, g.y1));
       ctx.stroke();
       ctx.setLineDash([]);
-      const [lx, ly] = this.p((g.x0 + g.x1) / 2 - 0.07, (g.y0 + g.y1) / 2, 0.02);
+      const [lx, ly] = this.p((g.x0 + g.x1) / 2 - 0.04, (g.y0 + g.y1) / 2, 0.01);
       ctx.fillStyle = color;
-      ctx.font = `700 ${Math.max(11, this.scale * 0.055)}px system-ui, sans-serif`;
+      ctx.font = `700 ${Math.max(11, this.scale * 0.03)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(g.finish ? 'G' : String(i + 1), lx, ly);
     });
   }
 
+  /** 物の床の高さ（リングの凹凸＋持ち上げ＋落下） */
+  baseZ(b, liftHeight) {
+    return (b.falling ? 0 : (b.ground ?? 0)) + b.z + b.lift * liftHeight;
+  }
+
+  /** アーム（四角柱）。前のへりの軸から、角度 b.arm で振り上がる */
+  drawArms(b, z, color) {
+    const { halfLength } = b.spec;
+    const { length, bars } = b.armType;
+    const c = Math.cos(b.arm);
+    const s = Math.sin(b.arm);
+    const hingeZ = z + 0.006;
+    for (const bar of bars) {
+      const corners = [];
+      for (let i = 0; i < 8; i++) {
+        const l = i & 1 ? length : 0;
+        const wy = bar.y + (i & 2 ? bar.w / 2 : -bar.w / 2);
+        const t = i & 4 ? bar.t : 0;
+        // 長さ方向 (c, s)、厚さ方向 (−s, c)（機体の前後と高さの面の中）
+        const lx = halfLength + l * c - t * s;
+        const lz = hingeZ + l * s + t * c;
+        const [wx, wyw] = localToWorld(b, lx, wy);
+        corners.push([wx, wyw, lz]);
+      }
+      this.box3(corners, color);
+    }
+  }
+
   drawRobot(b) {
     const team = this.team[b.team] ?? this.team.cpu;
     const { spec } = b;
-    const z = b.z + b.lift * 0.03;
+    const z = this.baseZ(b, 0.02);
     const { ctx } = this;
 
     // 車輪（奥のものから）
     const wheels = [-1, 1]
       .map((side) => {
-        const cyl = side * (spec.halfWidth + 0.011);
+        const cyl = side * (spec.halfWidth + 0.007);
         const verts = [
-          localToWorld(b, 0.032, cyl - 0.011),
-          localToWorld(b, 0.032, cyl + 0.011),
-          localToWorld(b, -0.032, cyl + 0.011),
-          localToWorld(b, -0.032, cyl - 0.011),
+          localToWorld(b, 0.022, cyl - 0.007),
+          localToWorld(b, 0.022, cyl + 0.007),
+          localToWorld(b, -0.022, cyl + 0.007),
+          localToWorld(b, -0.022, cyl - 0.007),
         ];
         return { verts, y: localToWorld(b, 0, cyl)[1] };
       })
       .sort((p, q) => p.y - q.y);
-    this.prism(wheels[0].verts, z, z + 0.05, '#2a2e3a', this.c.wheel);
-    this.prism(worldVerts(b), z + 0.012, z + b.height, team.top, team.side);
-    this.prism(wheels[1].verts, z, z + 0.05, '#2a2e3a', this.c.wheel);
+    // アームが前（手前）を向いているときは機体のあとに描く
+    const armFront = Math.sin(b.a) > 0;
+    if (!armFront) this.drawArms(b, z, team.arm);
+    this.prism(wheels[0].verts, z, z + 0.036, '#2a2e3a', this.c.wheel);
+    this.prism(worldVerts(b), z + 0.008, z + b.height, team.top, team.side);
+    this.prism(wheels[1].verts, z, z + 0.036, '#2a2e3a', this.c.wheel);
 
     // 天面の肉球マーク（機体と一緒に回る）
     const [ox, oy] = this.p(b.x, b.y, z + b.height);
     const c = Math.cos(b.a);
     const s = Math.sin(b.a);
+    const k = 0.75;
     ctx.save();
-    ctx.transform(this.scale * c, this.scale * KY * s, -this.scale * s, this.scale * KY * c, ox, oy);
+    ctx.transform(this.scale * c * k, this.scale * KY * s * k, -this.scale * s * k, this.scale * KY * c * k, ox, oy);
     ctx.fillStyle = team.mark;
     ctx.globalAlpha = 0.55;
     ctx.beginPath();
@@ -377,23 +526,12 @@ export class Renderer {
       ctx.fill();
     }
     ctx.restore();
-
-    // アーム（前のへりを軸に上がる板）
-    const hingeZ = z + 0.02;
-    const reach = spec.halfLength + spec.armLength * Math.cos(b.arm);
-    const tipZ = hingeZ + spec.armLength * Math.sin(b.arm);
-    const aw = spec.halfWidth * 0.8;
-    const h0 = localToWorld(b, spec.halfLength, -aw);
-    const h1 = localToWorld(b, spec.halfLength, aw);
-    const t0 = localToWorld(b, reach, -aw);
-    const t1 = localToWorld(b, reach, aw);
-    ctx.lineWidth = Math.max(1, this.scale * 0.006);
-    this.poly([this.p(...h0, hingeZ), this.p(...h1, hingeZ), this.p(...t1, tipZ), this.p(...t0, tipZ)], team.arm, team.side);
+    if (armFront) this.drawArms(b, z, team.arm);
   }
 
   drawCone(b) {
     const verts = worldVerts(b);
-    const z = b.z + b.lift * 0.02;
+    const z = this.baseZ(b, 0.015);
     const base = verts.map(([x, y]) => this.p(x, y, z));
     this.poly(base, this.c.coneDark);
     let left = base[0];
@@ -413,15 +551,19 @@ export class Renderer {
     if (b.kind === 'robot') this.drawRobot(b);
     else if (b.kind === 'cone') this.drawCone(b);
     else if (b.kind === 'wall') this.prism(worldVerts(b), 0, b.height, this.c.wall, this.c.wallSide);
-    else this.prism(worldVerts(b), b.z + b.lift * 0.02, b.z + b.lift * 0.02 + b.height, this.c.box, this.c.boxSide);
+    else if (b.kind === 'rail') this.prism(worldVerts(b), 0, b.height, shade(this.c.obs, 1.2), this.c.obsSide);
+    else {
+      const z = this.baseZ(b, 0.015);
+      this.prism(worldVerts(b), z, z + b.height, this.c.box, this.c.boxSide);
+    }
   }
 
   addDust(x, y, power) {
-    const n = Math.min(8, 2 + Math.round(power * 40));
+    const n = Math.min(8, 2 + Math.round(power * 100));
     for (let i = 0; i < n; i++) {
       const t = Math.random() * Math.PI * 2;
-      const v = 0.05 + Math.random() * 0.25;
-      this.particles.push({ x, y, z: 0.02, vx: Math.cos(t) * v, vy: Math.sin(t) * v, life: 0.35 + Math.random() * 0.2, age: 0 });
+      const v = 0.03 + Math.random() * 0.14;
+      this.particles.push({ x, y, z: 0.012, vx: Math.cos(t) * v, vy: Math.sin(t) * v, life: 0.35 + Math.random() * 0.2, age: 0 });
     }
   }
 
@@ -434,11 +576,11 @@ export class Renderer {
 
     const view = world.view;
     const pad = 10;
-    this.scale = Math.min((this.w - pad * 2) / (view.halfW * 2), (this.h - pad * 2) / (view.halfH * 2 * KY + 0.12 * KZ));
+    this.scale = Math.min((this.w - pad * 2) / (view.halfW * 2), (this.h - pad * 2) / (view.halfH * 2 * KY + 0.08 * KZ));
     this.shake = Math.max(0, this.shake - dt * 6);
     const jitter = this.shake * this.scale * 0.012;
     const tall = this.h > this.w * 1.15;
-    const usedH = this.scale * (view.halfH * 2 * KY + 0.12 * KZ);
+    const usedH = this.scale * (view.halfH * 2 * KY + 0.08 * KZ);
     const baseY = tall ? pad + usedH / 2 + this.scale * 0.04 : this.h / 2 + this.scale * 0.02;
     this.cx = this.w / 2 + (Math.random() - 0.5) * jitter;
     this.cy = baseY + (Math.random() - 0.5) * jitter;
@@ -453,19 +595,22 @@ export class Renderer {
       ctx.fillRect(0, 0, this.w, this.h);
     }
 
-    const ring = world.ringHalf !== null;
+    const ring = world.ring !== null;
+    const behind = (b) => ring && b.falling && b.y <= world.ring.hh;
     const order = [...world.bodies].sort((a, b) => a.y - b.y);
     if (ring) {
-      // 奥や横へ落ちた物は土俵より先に描く（土俵に隠れる）
-      for (const b of order) if (b.falling && b.y <= world.ringHalf) this.drawBody(b);
-      this.drawRing();
+      // 奥や横へ落ちた物はリングより先に描く（リングに隠れる）
+      for (const b of order) if (behind(b)) this.drawBody(b);
+      this.drawRing(world);
     } else {
       this.drawFloor(world);
     }
     if (this.rich) this.drawTrails(world);
-    for (const b of order) if (!b.falling && !b.fallen && b.kind !== 'wall') this.shadow(worldVerts(b));
     for (const b of order) {
-      if (ring && b.falling && b.y <= world.ringHalf) continue;
+      if (!b.falling && !b.fallen && b.kind !== 'wall' && b.kind !== 'rail') this.shadow(worldVerts(b), b.ground ?? 0);
+    }
+    for (const b of order) {
+      if (behind(b)) continue;
       this.drawBody(b);
     }
 
@@ -475,10 +620,10 @@ export class Renderer {
       q.x += q.vx * dt;
       q.y += q.vy * dt;
       const k = q.age / q.life;
-      const [px, py] = this.p(q.x, q.y, q.z + k * 0.03);
+      const [px, py] = this.p(q.x, q.y, q.z + k * 0.02);
       ctx.fillStyle = `rgba(243, 238, 232, ${0.5 * (1 - k)})`;
       ctx.beginPath();
-      ctx.arc(px, py, this.scale * (0.008 + 0.018 * k), 0, Math.PI * 2);
+      ctx.arc(px, py, this.scale * (0.005 + 0.011 * k), 0, Math.PI * 2);
       ctx.fill();
     }
 

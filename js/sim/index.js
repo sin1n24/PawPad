@@ -1,7 +1,7 @@
 // シミュレーター本体。送信パケットを仮想ファームで受け、土俵の上のロボットを動かす。
 // 走行に使えるチャンネルが無いパネルでは、部品ベンチ（LEDとサーボの表示）に切り替える。
 import { VirtualFirmware, inferDriveMap, makeNormalizer, driveCommand } from './firmware.js';
-import { World, DT, LEVELS } from './world.js';
+import { World, DT, LEVELS, ARMS } from './world.js';
 import { Renderer } from './render.js';
 import { channelRanges, buzz } from '../widgets.js';
 
@@ -54,6 +54,7 @@ export class Simulator {
     const pref = load(PREF_KEY, {});
     this.mode = MODES.some(([m]) => m === pref.mode) ? pref.mode : 'battle';
     this.level = Number.isInteger(pref.level) && LEVELS[pref.level] ? pref.level : 0;
+    this.arm = Math.max(0, ARMS.findIndex((a) => a.id === pref.arm));
     this.best = load(BEST_KEY, null);
     this.loop = (t) => this.tick(t);
   }
@@ -71,7 +72,7 @@ export class Simulator {
     this.normalize = makeNormalizer(panel);
     this.kind = this.map ? 'drive' : 'bench';
     if (this.kind === 'drive') {
-      this.world = new World(this.mode, { level: this.level, seed: (Date.now() & 0xffff) | 1 });
+      this.world = this.makeWorld();
       this.buildDriveHud();
       this.last = 0;
       this.acc = 0;
@@ -119,6 +120,15 @@ export class Simulator {
     this.info = h('div', 'sim-info');
     this.info.setAttribute('aria-live', 'off');
     const right = h('div', 'sim-tools');
+    const arm = h('button', 'sim-chip', `アーム: ${ARMS[this.arm].name}`);
+    arm.type = 'button';
+    arm.title = 'アームの形を変える（四角柱の本数・幅・長さ）';
+    arm.addEventListener('click', () => {
+      this.arm = (this.arm + 1) % ARMS.length;
+      this.savePref();
+      this.restart();
+    });
+    right.append(arm);
     if (this.mode === 'battle') {
       const level = h('button', 'sim-chip', `CPU: ${LEVELS[this.level].name}`);
       level.type = 'button';
@@ -139,7 +149,11 @@ export class Simulator {
   }
 
   savePref() {
-    save(PREF_KEY, { mode: this.mode, level: this.level });
+    save(PREF_KEY, { mode: this.mode, level: this.level, arm: ARMS[this.arm].id });
+  }
+
+  makeWorld() {
+    return new World(this.mode, { level: this.level, arm: this.arm, seed: (Date.now() & 0xffff) | 1 });
   }
 
   setMode(mode) {
@@ -149,7 +163,7 @@ export class Simulator {
   }
 
   restart() {
-    this.world = new World(this.mode, { level: this.level, seed: (Date.now() & 0xffff) | 1 });
+    this.world = this.makeWorld();
     this.renderer.particles = [];
     this.renderer.confetti = [];
     this.buildDriveHud();
@@ -199,7 +213,7 @@ export class Simulator {
     for (const e of w.takeEvents()) {
       if (e.type === 'bump') {
         this.renderer.addDust(e.x, e.y, e.impulse);
-        if (e.bodies.includes(w.player) && e.impulse > 0.04) buzz(Math.min(40, 10 + e.impulse * 200));
+        if (e.bodies.includes(w.player) && e.impulse > 0.02) buzz(Math.min(40, 10 + e.impulse * 400));
       } else if (e.type === 'fall') {
         this.renderer.shake = 1;
         if (e.body === w.player) buzz([30, 40, 60]);
