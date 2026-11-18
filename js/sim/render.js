@@ -365,7 +365,7 @@ export class Renderer {
     // スタートの線
     ctx.lineWidth = Math.max(1.5, this.scale * 0.005);
     ctx.strokeStyle = this.c.ringLine;
-    for (const y of [-0.055, 0.055]) {
+    for (const y of [-0.1, 0.1]) {
       // リッチでは自分側をピンク、相手側を水色に
       if (this.rich) ctx.strokeStyle = y > 0 ? '#e0607a' : '#2f9c95';
       else if (this.skin === 'chic') ctx.strokeStyle = y > 0 ? this.team.player.top : this.team.cpu.top;

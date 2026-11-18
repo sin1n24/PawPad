@@ -68,22 +68,23 @@ function armStats(arm) {
   };
 }
 
-// リング: 約A3（300×400mm）を縦長に置く。土台の高さがあり、外に出ると落ちる
-export const RING = { hw: 0.15, hh: 0.2, height: 0.05 };
-export const START_Y = 0.12; // 開始位置（中心からの距離）
-const FIELD = { halfW: 0.42, halfH: 0.27 }; // スラロームの床
+// リング: A2（420×594mm）を縦長に置く。ミニかわロボの基準（A3）より広め（ルールでも大会ごとに大きさを変えてよい）。
+// 土台の高さがあり、外に出ると落ちる
+export const RING = { hw: 0.21, hh: 0.297, height: 0.05 };
+export const START_Y = 0.17; // 開始位置（中心からの距離）
+const FIELD = { halfW: 0.62, halfH: 0.38 }; // スラロームの床
 
 // リングの凹凸（参考: ミニかわロボのリング例。四隅の台形の山、まるい丘、ふちの棒）
-const MOUNDS = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => ({ x: sx * 0.105, y: sy * 0.155, base: 0.042, top: 0.02, h: 0.016 })));
+const MOUNDS = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => ({ x: sx * 0.152, y: sy * 0.236, base: 0.052, top: 0.024, h: 0.018 })));
 const DOMES = [
-  { x: 0, y: 0, r: 0.065, h: 0.008 },
-  { x: -0.085, y: 0.065, r: 0.042, h: 0.006 },
-  { x: 0.085, y: -0.065, r: 0.042, h: 0.006 },
+  { x: 0, y: 0, r: 0.085, h: 0.009 },
+  { x: -0.12, y: 0.095, r: 0.052, h: 0.007 },
+  { x: 0.12, y: -0.095, r: 0.052, h: 0.007 },
 ];
 // ふちの棒: 左右で互い違い。棒のあるところは押されても落ちにくく、すき間は落ちやすい
 const RAILS = [
-  { x: -(RING.hw - 0.004), y0: -0.17, y1: -0.03 },
-  { x: RING.hw - 0.004, y0: 0.03, y1: 0.17 },
+  { x: -(RING.hw - 0.004), y0: -0.25, y1: -0.04 },
+  { x: RING.hw - 0.004, y0: 0.04, y1: 0.25 },
 ];
 const RAIL_H = 0.009;
 
@@ -298,15 +299,15 @@ export class World {
       this.mounds = [];
       this.domes = [];
       this.bounds = { x0: -FIELD.halfW, x1: FIELD.halfW, y0: -FIELD.halfH, y1: FIELD.halfH };
-      this.player = makeRobot({ x: -0.33, y: 0.15, a: 0, team: 'player', arm });
+      this.player = makeRobot({ x: -0.5, y: 0.22, a: 0, team: 'player', arm });
       this.cpu = null;
       this.bodies.push(this.player);
-      const xs = [-0.2, -0.07, 0.07, 0.2];
+      const xs = [-0.3, -0.1, 0.1, 0.3];
       xs.forEach((x, i) => {
-        const y = i % 2 === 0 ? -0.1 : 0.11;
-        this.addGate(x, y - 0.085, x, y + 0.085);
+        const y = i % 2 === 0 ? -0.14 : 0.16;
+        this.addGate(x, y - 0.11, x, y + 0.11);
       });
-      this.addGate(0.34, -0.23, 0.34, -0.05, true);
+      this.addGate(0.5, -0.33, 0.5, -0.07, true);
       // 壁（動かない）
       const wall = (x, y, hl, hw) =>
         this.bodies.push(makeBody({ x, y, shape: boxShape(hl, hw), mass: Infinity, kind: 'wall', height: 0.02 }));
@@ -336,11 +337,11 @@ export class World {
       this.cpu = null;
       const box = (x, y) =>
         this.bodies.push(makeBody({ x, y, a: this.random() * 0.6, shape: boxShape(0.025, 0.025), mass: 0.04, height: 0.04, kind: 'box', friction: 0.45 }));
-      box(-0.06, -0.03);
-      box(0.07, -0.09);
-      box(0.0, -0.13);
-      this.addCone(-0.1, 0.0);
-      this.addCone(0.1, 0.05);
+      box(-0.09, -0.05);
+      box(0.1, -0.13);
+      box(0.0, -0.2);
+      this.addCone(-0.14, 0.0);
+      this.addCone(0.14, 0.07);
     }
   }
 
