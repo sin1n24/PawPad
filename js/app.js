@@ -428,20 +428,64 @@ const SKINS = {
 };
 
 function setSkin(skin, { remember = true } = {}) {
-  if (!SKINS[skin]) skin = 'simple';
+  if (!SKINS[skin]) skin = 'rich';
   if (skin === 'simple') delete document.documentElement.dataset.skin;
   else document.documentElement.dataset.skin = skin;
   for (const [name, { button }] of Object.entries(SKINS)) {
     $(button).setAttribute('aria-pressed', String(name === skin));
   }
   document.querySelector('meta[name="theme-color"]').content = SKINS[skin].theme;
-  if (remember) {
-    try {
-      localStorage.setItem('pawpad.skin', skin);
-    } catch {
-      /* 覚えられなくても切り替えはできる */
-    }
+  paintColorList();
+  if (remember) storeSetting('pawpad.skin', skin);
+}
+
+function storeSetting(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* 覚えられなくても切り替えはできる */
   }
+}
+
+// ───────── 色（どの見た目でも選べる。シックでは金属の名前で出す） ─────────
+const COLORS = ['std', 'pink', 'sky', 'mint', 'sun', 'grape'];
+const COLOR_NAMES = {
+  simple: { std: '標準', pink: 'ピンク', sky: '水色', mint: '若葉', sun: '山吹', grape: '藤' },
+  chic: { std: '真鍮', pink: 'ローズ', sky: '銀', mint: '翡翠', sun: '金', grape: '紫水晶' },
+};
+
+function currentColor() {
+  return document.documentElement.dataset.color ?? 'std';
+}
+
+function paintColorList() {
+  const box = $('colorList');
+  const names = COLOR_NAMES[document.documentElement.dataset.skin === 'chic' ? 'chic' : 'simple'];
+  if (box.children.length !== COLORS.length) {
+    box.replaceChildren(
+      ...COLORS.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn swatch';
+        b.dataset.c = c;
+        b.addEventListener('click', () => setColor(c));
+        return b;
+      }),
+    );
+  }
+  for (const b of box.children) {
+    b.textContent = names[b.dataset.c];
+    b.setAttribute('aria-pressed', String(b.dataset.c === currentColor()));
+  }
+}
+
+function setColor(color, { remember = true } = {}) {
+  if (!COLORS.includes(color)) color = 'std';
+  if (color === 'std') delete document.documentElement.dataset.color;
+  else document.documentElement.dataset.color = color;
+  paintColorList();
+  if (remember) storeSetting('pawpad.color', color === 'std' ? null : color);
 }
 
 // ───────── 通信ログ ─────────

@@ -1,6 +1,6 @@
 // 会場の電波が悪くても、一度開いた端末では動くようにする。
 // ネットワーク優先・失敗時だけキャッシュ（更新が古いまま残らない）
-const CACHE = 'pawpad-v7';
+const CACHE = 'pawpad-v8';
 const SHELL = [
   './',
   'index.html',
@@ -26,6 +26,7 @@ const SHELL = [
   'style.css',
   'rich.css',
   'chic.css',
+  'colors.css',
   'icon.svg',
   'icon-192.png',
   'icon-512.png',

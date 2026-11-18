@@ -243,6 +243,7 @@ export class Simulator {
 
     this.paintInfo();
     this.renderer.skin = document.documentElement.dataset.skin ?? 'simple';
+    this.renderer.color = document.documentElement.dataset.color ?? 'std';
     this.renderer.draw(w, dt);
   }
 

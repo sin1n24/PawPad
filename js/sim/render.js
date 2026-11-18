@@ -79,10 +79,21 @@ const CHIC_TEAM = {
 const PALETTES = { simple: [COLORS, TEAM], rich: [RICH_COLORS, TEAM], chic: [CHIC_COLORS, CHIC_TEAM] };
 const CONFETTI =['#ff9aa8', '#ffd58f', '#8fe0d6', '#fbf1e2', '#c9a0ff'];
 
-function shade(hex, k) {
+const rgbOf = (hex) => {
   const n = parseInt(hex.slice(1), 16);
-  const f = (c) => Math.max(0, Math.min(255, Math.round(c * k)));
-  return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const toHex = (cs) => `#${cs.map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('')}`;
+
+/** 明るさを k 倍した色（#rrggbb）。結果も #rrggbb なので、さらに shade できる */
+function shade(hex, k) {
+  return toHex(rgbOf(hex).map((c) => c * k));
+}
+
+/** 2色を t の割合で混ぜる */
+function mix(a, b, t) {
+  const [x, y] = [rgbOf(a), rgbOf(b)];
+  return toHex(x.map((c, i) => c + (y[i] - c) * t));
 }
 
 export class Renderer {
@@ -98,6 +109,27 @@ export class Renderer {
     this.shake = 0;
     this.w = 0;
     this.h = 0;
+  }
+
+  /**
+   * 色を選んでいれば、自分の機体をその色（画面のアクセント色）にする。
+   * 相手の色と見分けにくい色（水色・若葉）のときは、相手を自分の標準の色にする。
+   */
+  teamFor(base) {
+    if (!this.color || this.color === 'std') return base;
+    const key = `${this.skin}|${this.color}`;
+    if (this.teamKey !== key) {
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      const ok = /^#[0-9a-f]{6}$/i.test(accent);
+      this.teamKey = key;
+      this.teamCache = ok
+        ? {
+            player: { top: accent, side: shade(accent, 0.62), arm: mix(accent, '#ffffff', 0.55), mark: shade(accent, 0.35) },
+            cpu: this.color === 'sky' || this.color === 'mint' ? base.player : base.cpu,
+          }
+        : base;
+    }
+    return this.teamCache;
   }
 
   /** リッチ専用の飾り（光沢・ぼかした影・木目・照明・紙吹雪）を描くか */
@@ -573,6 +605,7 @@ export class Renderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     [this.c, this.team] = PALETTES[this.skin] ?? PALETTES.simple;
+    this.team = this.teamFor(this.team);
 
     const view = world.view;
     const pad = 10;

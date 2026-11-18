@@ -5,19 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>PawPad — ブラウザで動くロボットコントローラー</title>
   <meta name="description" content="アプリのインストール不要。URLを開くだけでESP32ロボットをBluetoothで操縦できる、UGOKU Pad互換のWebコントローラー。ロボットがなくても練習できるシミュレーターつき。">
-  <meta name="theme-color" content="#15171d">
+  <meta name="theme-color" content="#2c1a24">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="rich.css">
   <link rel="stylesheet" href="chic.css">
+  <link rel="stylesheet" href="colors.css">
   <script>
-    // 見た目の設定は描画前に反映する（切り替わる瞬間が見えないように）
+    // 見た目と色の設定は描画前に反映する（切り替わる瞬間が見えないように）。はじめてならリッチ
+    var skin = 'rich';
+    var color = null;
     try {
-      var skin = localStorage.getItem('pawpad.skin');
-      if (skin === 'rich' || skin === 'chic') document.documentElement.dataset.skin = skin;
+      skin = localStorage.getItem('pawpad.skin') || 'rich';
+      color = localStorage.getItem('pawpad.color');
     } catch (e) {}
+    if (skin === 'rich' || skin === 'chic') document.documentElement.dataset.skin = skin;
+    if (/^(pink|sky|mint|sun|grape)$/.test(color || '')) document.documentElement.dataset.color = color;
   </script>
 </head>
 <body>
@@ -109,10 +114,11 @@
 
     <h3>見た目</h3>
     <div class="menu-actions" role="group" aria-label="見た目">
-      <button id="btnSkinSimple" class="btn" type="button" aria-pressed="true">シンプル</button>
-      <button id="btnSkinRich" class="btn" type="button" aria-pressed="false">リッチ</button>
+      <button id="btnSkinSimple" class="btn" type="button" aria-pressed="false">シンプル</button>
+      <button id="btnSkinRich" class="btn" type="button" aria-pressed="true">リッチ</button>
       <button id="btnSkinChic" class="btn" type="button" aria-pressed="false">シック</button>
     </div>
+    <div id="colorList" class="menu-actions" role="group" aria-label="色"></div>
 
     <h3>そのほか</h3>
     <div class="menu-actions">

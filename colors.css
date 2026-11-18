@@ -1,0 +1,147 @@
+/* 色の選択。<html data-color="…"> で、どの見た目でもアクセント色を差し替える。
+   見た目ごとに、なじむ明るさ・鮮やかさに合わせてある（シックは金属らしく落ち着いた色）。
+   ロゴの肉球（.brand-paw）は色を変えない。 */
+
+/* ───────── ピンク ───────── */
+[data-color='pink'] {
+  --accent: #ff86b0;
+  --accent-ink: #3d0f20;
+  --accent-rgb: 255 134 176;
+}
+[data-skin='rich'][data-color='pink'] {
+  --accent: #ff8fb8;
+  --accent-ink: #4a1430;
+  --accent-rgb: 255 143 184;
+  --accent-hi: #ffe0ec;
+  --accent-lo: #d95a8a;
+  --accent-deep: #8a2f55;
+}
+[data-skin='chic'][data-color='pink'] {
+  --accent: #d39a8c; /* ローズゴールド */
+  --accent-ink: #1a0f0c;
+  --accent-rgb: 211 154 140;
+  --brass-hi: #f0cfc6;
+  --brass-lo: #a06a5e;
+}
+
+/* ───────── 水色 ───────── */
+[data-color='sky'] {
+  --accent: #7cc4ff;
+  --accent-ink: #0d2a40;
+  --accent-rgb: 124 196 255;
+}
+[data-skin='rich'][data-color='sky'] {
+  --accent: #9fd3ff;
+  --accent-ink: #12304a;
+  --accent-rgb: 159 211 255;
+  --accent-hi: #e3f3ff;
+  --accent-lo: #5d9fd6;
+  --accent-deep: #2f5f8a;
+}
+[data-skin='chic'][data-color='sky'] {
+  --accent: #a9b8c2; /* 銀 */
+  --accent-ink: #0d1215;
+  --accent-rgb: 169 184 194;
+  --brass-hi: #dfe7ec;
+  --brass-lo: #6f7f8a;
+}
+
+/* ───────── 若葉 ───────── */
+[data-color='mint'] {
+  --accent: #7fdcb0;
+  --accent-ink: #0f3324;
+  --accent-rgb: 127 220 176;
+}
+[data-skin='rich'][data-color='mint'] {
+  --accent: #9ee6c4;
+  --accent-ink: #10382a;
+  --accent-rgb: 158 230 196;
+  --accent-hi: #e2fbef;
+  --accent-lo: #5fb894;
+  --accent-deep: #2e6e55;
+}
+[data-skin='chic'][data-color='mint'] {
+  --accent: #8fb59a; /* 翡翠 */
+  --accent-ink: #0c150f;
+  --accent-rgb: 143 181 154;
+  --brass-hi: #c9e0cf;
+  --brass-lo: #5e826a;
+}
+
+/* ───────── 山吹 ───────── */
+[data-color='sun'] {
+  --accent: #ffc861;
+  --accent-ink: #3d2a05;
+  --accent-rgb: 255 200 97;
+}
+[data-skin='rich'][data-color='sun'] {
+  --accent: #ffd27a;
+  --accent-ink: #43300a;
+  --accent-rgb: 255 210 122;
+  --accent-hi: #fff1d1;
+  --accent-lo: #d9a03e;
+  --accent-deep: #8a5f17;
+}
+[data-skin='chic'][data-color='sun'] {
+  --accent: #d8b45e; /* 金 */
+  --accent-ink: #18130a;
+  --accent-rgb: 216 180 94;
+  --brass-hi: #f0dca6;
+  --brass-lo: #a5833a;
+}
+
+/* ───────── 藤 ───────── */
+[data-color='grape'] {
+  --accent: #c3a0ff;
+  --accent-ink: #2a1650;
+  --accent-rgb: 195 160 255;
+}
+[data-skin='rich'][data-color='grape'] {
+  --accent: #cfb0ff;
+  --accent-ink: #2e1a52;
+  --accent-rgb: 207 176 255;
+  --accent-hi: #f0e6ff;
+  --accent-lo: #9a74d6;
+  --accent-deep: #57398a;
+}
+[data-skin='chic'][data-color='grape'] {
+  --accent: #b39cc4; /* 紫水晶 */
+  --accent-ink: #150f18;
+  --accent-rgb: 179 156 196;
+  --brass-hi: #ddd0e6;
+  --brass-lo: #7f6a91;
+}
+
+/* ───────── メニューの色見本 ───────── */
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.swatch::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sw);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+/* 見本は、いまの見た目で選んだときの色を出す */
+.swatch[data-c='std'] { --sw: #ff9a8b; }
+.swatch[data-c='pink'] { --sw: #ff86b0; }
+.swatch[data-c='sky'] { --sw: #7cc4ff; }
+.swatch[data-c='mint'] { --sw: #7fdcb0; }
+.swatch[data-c='sun'] { --sw: #ffc861; }
+.swatch[data-c='grape'] { --sw: #c3a0ff; }
+[data-skin='rich'] .swatch[data-c='std'] { --sw: #ff9aa8; }
+[data-skin='rich'] .swatch[data-c='pink'] { --sw: #ff8fb8; }
+[data-skin='rich'] .swatch[data-c='sky'] { --sw: #9fd3ff; }
+[data-skin='rich'] .swatch[data-c='mint'] { --sw: #9ee6c4; }
+[data-skin='rich'] .swatch[data-c='sun'] { --sw: #ffd27a; }
+[data-skin='rich'] .swatch[data-c='grape'] { --sw: #cfb0ff; }
+[data-skin='chic'] .swatch[data-c='std'] { --sw: #c8a46a; }
+[data-skin='chic'] .swatch[data-c='pink'] { --sw: #d39a8c; }
+[data-skin='chic'] .swatch[data-c='sky'] { --sw: #a9b8c2; }
+[data-skin='chic'] .swatch[data-c='mint'] { --sw: #8fb59a; }
+[data-skin='chic'] .swatch[data-c='sun'] { --sw: #d8b45e; }
+[data-skin='chic'] .swatch[data-c='grape'] { --sw: #b39cc4; }
